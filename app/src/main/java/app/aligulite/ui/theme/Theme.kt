@@ -18,6 +18,8 @@ data class GruvboxExtras(
     val win: Color,
     val loss: Color,
     val neutral: Color,
+    /** Tile behind race badges; Aligulac's icons are drawn for light backgrounds. */
+    val raceBadgeTile: Color,
 )
 
 // Every text/background pair below is checked for WCAG AA (4.5:1) in GruvboxContrastTest.
@@ -105,12 +107,14 @@ internal val DarkExtras = GruvboxExtras(
     win = Gruvbox.BrightGreen,
     loss = Gruvbox.BrightRed,
     neutral = Gruvbox.Gray,
+    raceBadgeTile = Gruvbox.Light1,
 )
 
 internal val LightExtras = GruvboxExtras(
     win = Gruvbox.FadedGreen,
     loss = Gruvbox.FadedRed,
     neutral = Gruvbox.Gray,
+    raceBadgeTile = Color.Transparent,
 )
 
 private val LocalGruvboxExtras = staticCompositionLocalOf { DarkExtras }

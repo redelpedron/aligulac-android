@@ -66,6 +66,9 @@ class AligulacRepository(
 
     fun observePlayerMatches(id: Int, limit: Int): Flow<List<MatchEntity>> = dao.observePlayerMatches(id, limit)
 
+    /** Bookkeeping of the first match page, including the player's total match count. */
+    fun observePlayerMatchesInfo(id: Int): Flow<CacheEntryEntity?> = dao.observeEntry(playerMatchesKey(id, 0))
+
     // --- Refreshing ---
 
     suspend fun refreshLatestPeriod(force: Boolean = false): RefreshResult = flights.run(LATEST_PERIOD_KEY) {
@@ -134,7 +137,7 @@ class AligulacRepository(
 
     suspend fun refreshPlayerMatches(id: Int, page: Int = 0, force: Boolean = false): RefreshResult {
         require(page >= 0) { "page must be >= 0" }
-        val key = "player-matches|$id|$page"
+        val key = playerMatchesKey(id, page)
         return flights.run(key) {
             val generation = currentGeneration()
             val entry = dao.entry(key)
@@ -233,5 +236,7 @@ class AligulacRepository(
         fun rankingsPrefix(filter: RankingFilter) = "rankings|${filter.key}|"
 
         fun rankingsKey(filter: RankingFilter, page: Int) = rankingsPrefix(filter) + page
+
+        fun playerMatchesKey(id: Int, page: Int) = "player-matches|$id|$page"
     }
 }

@@ -1,0 +1,35 @@
+Aligulite
+=========
+
+Data
+----
+Ratings, players, matches and predictions come from Aligulac (https://aligulac.com) through
+the Aligulac NG API. Aligulac is released into the public domain under the Unlicense:
+https://github.com/stego-research/aligulac
+
+Race icons
+----------
+app/src/main/res/drawable-nodpi/race_{p,t,z,r}.png are copied unchanged from
+stego-research/aligulac (resources/img/{P,T,Z,R}.png), distributed there under the Unlicense:
+
+  This is free and unencumbered software released into the public domain.
+  [...] For more information, please refer to <https://unlicense.org>
+
+Trademarks
+----------
+StarCraft and its race names and insignia are trademarks of Blizzard Entertainment.
+Aligulite is not affiliated with or endorsed by Blizzard Entertainment or Aligulac.
+
+Colour palette
+--------------
+Gruvbox by Pavel Pertsev (https://github.com/morhetz/gruvbox), MIT License.
+
+Icons
+-----
+app/src/main/res/drawable/ic_arrow_back.xml uses the Material "arrow_back" icon path by
+Google, Apache License 2.0. The other vector icons were drawn for this app.
+
+Libraries (Apache License 2.0)
+------------------------------
+AndroidX / Jetpack Compose, Kotlin standard library, kotlinx.coroutines, kotlinx.serialization,
+OkHttp and Okio.
