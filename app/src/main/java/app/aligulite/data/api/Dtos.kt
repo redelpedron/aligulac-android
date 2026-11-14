@@ -4,7 +4,6 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 
 // Wire models for the Aligulac NG API (openapi.json 1.0.0). Fields the spec marks optional, or
 // that only appear with ?expand=, have defaults so a missing key never fails a whole page.
@@ -77,6 +76,14 @@ data class RatingDto(
     @SerialName("tot_vp") val totalVsP: Double? = null,
     @SerialName("tot_vt") val totalVsT: Double? = null,
     @SerialName("tot_vz") val totalVsZ: Double? = null,
+    val id: Long? = null,
+    /** Server-computed (rating + 1) × 1000; present on rankings rows. */
+    @SerialName("display_rating") val displayRating: Int? = null,
+    val domination: Double? = null,
+    val position: Int? = null,
+    @SerialName("position_vp") val positionVsP: Int? = null,
+    @SerialName("position_vt") val positionVsT: Int? = null,
+    @SerialName("position_vz") val positionVsZ: Int? = null,
 )
 
 /** Rating snapshot attached to a match side; null when that side was unrated. */
@@ -136,22 +143,36 @@ data class PeriodDto(
     @SerialName("dom_z") val dominanceZ: Double? = null,
 )
 
+/** Previous period's standing, for movement arrows. */
+@Serializable
+data class RankingPrevDto(
+    val position: Int? = null,
+    val rating: Double? = null,
+    @SerialName("rating_vp") val ratingVsP: Double? = null,
+    @SerialName("rating_vt") val ratingVsT: Double? = null,
+    @SerialName("rating_vz") val ratingVsZ: Double? = null,
+)
+
 @Serializable
 data class RankingRowDto(
+    /** 1-based position on the requested list (filters applied). */
     val rank: Int,
     val player: PlayerLiteDto,
     val rating: RatingDto,
+    /** Position on the overall list. */
     val position: Int? = null,
     @SerialName("position_delta") val positionDelta: Int? = null,
     @SerialName("rating_diff") val ratingDiff: Double? = null,
+    val prev: RankingPrevDto? = null,
+    val team: TeamRefDto? = null,
 )
 
 @Serializable
 data class RankingsPageDto(
     val data: List<RankingRowDto>,
     val page: PageMeta,
-    /** Shape not specified in the API spec; kept raw until a sample pins it down. */
-    val period: JsonObject? = null,
+    /** The period these rankings belong to; same shape as /periods/latest. */
+    val period: PeriodDto? = null,
 )
 
 @Serializable

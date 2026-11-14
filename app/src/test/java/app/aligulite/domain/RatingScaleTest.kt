@@ -15,6 +15,13 @@ class RatingScaleTest {
     }
 
     @Test
+    fun agreesWithServerDisplayRating() {
+        // display_rating values from the live rankings sample.
+        assertEquals(3797, RatingScale.display(2.7973903819858736))
+        assertEquals(3576, RatingScale.display(2.5762670733981627))
+    }
+
+    @Test
     fun versusRaceAddsTheOffset() {
         assertEquals(3570, RatingScale.displayVersus(serral, serralVsZ))
     }

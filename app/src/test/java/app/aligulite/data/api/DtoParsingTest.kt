@@ -2,7 +2,6 @@ package app.aligulite.data.api
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -59,16 +58,24 @@ class DtoParsingTest {
     }
 
     @Test
-    fun rankingsPageFromSchema() {
-        val page = json.decodeFromString(RankingsPageDto.serializer(), Fixtures.read("rankings_synthetic.json"))
+    fun rankingsPage() {
+        val page = json.decodeFromString(RankingsPageDto.serializer(), Fixtures.read("rankings_live.json"))
 
+        assertEquals(289, page.page.total)
         assertEquals(2, page.data.size)
-        assertEquals("Serral", page.data[0].player.tag)
-        assertEquals(437, page.data[0].rating.period)
-        // Optional rating fields absent on the second row fall back to defaults.
-        assertNull(page.data[1].rating.devVsP)
-        assertEquals(1, page.data[1].rating.decay)
-        assertNotNull(page.period)
+        val serral = page.data[0]
+        assertEquals(1, serral.rank)
+        assertEquals("Serral", serral.player.tag)
+        assertEquals(3797, serral.rating.displayRating)
+        assertEquals(2, serral.rating.decay)
+        assertEquals(2, serral.rating.positionVsZ)
+        assertEquals("BSLSK", serral.team?.shortname)
+        assertEquals(1, serral.prev?.position)
+        val hero = page.data[1]
+        assertEquals(0.005878313455820017, hero.ratingDiff!!, 1e-15)
+        assertEquals(2.5703887599423427, hero.prev?.rating!!, 1e-15)
+        assertEquals(437, page.period?.id)
+        assertEquals(76, page.period?.numGames)
     }
 
     @Test
