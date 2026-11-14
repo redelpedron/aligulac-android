@@ -1,0 +1,33 @@
+package app.aligulite.data.api
+
+/** What the cache layer needs from the API; [AligulacApi] is the real one, tests use fakes. */
+interface AligulacSource {
+    suspend fun latestPeriod(): PeriodDto
+
+    suspend fun rankings(
+        period: Int? = null,
+        race: String? = null,
+        country: String? = null,
+        matchup: String? = null,
+        limit: Int = AligulacApi.RANKINGS_PAGE_SIZE,
+        offset: Int = 0,
+    ): RankingsPageDto
+
+    /** [ids] uses the `id[in]` batch filter, so several players cost one request. */
+    suspend fun players(
+        query: String? = null,
+        race: String? = null,
+        country: String? = null,
+        ids: Collection<Int>? = null,
+        limit: Int = AligulacApi.DEFAULT_PAGE_SIZE,
+        offset: Int = 0,
+    ): Page<PlayerDto>
+
+    suspend fun player(id: Int, expand: Set<PlayerExpand> = AligulacApi.DEFAULT_PLAYER_EXPAND): PlayerDto
+
+    suspend fun playerMatches(id: Int, limit: Int = AligulacApi.DEFAULT_PAGE_SIZE, offset: Int = 0): Page<MatchDto>
+
+    suspend fun search(query: String, limit: Int? = null): SearchResultDto
+
+    suspend fun predictMatch(playerA: Int, playerB: Int, bestOf: Int): MatchPredictionDto
+}

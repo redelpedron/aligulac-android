@@ -21,14 +21,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import app.aligulite.data.api.AligulacApiException
+import app.aligulite.data.db.PeriodEntity
+import app.aligulite.data.repository.RefreshResult
 import app.aligulite.data.settings.ThemeMode
 import app.aligulite.ui.ThemeToggleButton
 import app.aligulite.ui.theme.AliguliteTheme
@@ -44,15 +47,12 @@ class MainActivity : ComponentActivity() {
             // null until DataStore answers (a few ms); the window background covers that gap.
             val mode by settings.themeMode.collectAsState(initial = null)
             val scope = rememberCoroutineScope()
-            // One live call on launch confirms the base URL; the real screens replace this.
-            val apiStatus by produceState("Checking API…") {
-                value = try {
-                    val period = container.api.latestPeriod()
-                    "API OK · period ${period.id} (${period.start} – ${period.end})"
-                } catch (e: AligulacApiException) {
-                    "API error · ${e.message}"
-                }
-            }
+            // Temporary cache check: the period comes from Room, refreshed through the cache policy.
+            val periodFlow = remember { container.repository.observeLatestPeriod() }
+            val period by periodFlow.collectAsState(initial = null)
+            var refresh by remember { mutableStateOf<RefreshResult?>(null) }
+            LaunchedEffect(Unit) { refresh = container.repository.refreshLatestPeriod() }
+            val apiStatus = cacheStatus(period, refresh)
 
             mode?.let { current ->
                 // Bar icons follow the app's theme, not the system's.
@@ -75,6 +75,20 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+}
+
+private fun cacheStatus(period: PeriodEntity?, refresh: RefreshResult?): String {
+    val source = when (refresh) {
+        null -> "checking…"
+        RefreshResult.Fresh -> "from cache"
+        RefreshResult.Updated -> "updated"
+        is RefreshResult.Failed -> "offline: ${refresh.error.message}"
+    }
+    return if (period == null) {
+        if (refresh is RefreshResult.Failed) "API error · ${refresh.error.message}" else "Loading period…"
+    } else {
+        "Period ${period.id} (${period.startDate} – ${period.endDate}) · $source"
     }
 }
 

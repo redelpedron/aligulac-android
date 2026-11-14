@@ -16,34 +16,33 @@ class AligulacApi(
     private val userAgent: String,
     private val gate: RequestGate = RequestGate(),
     private val json: Json = AligulacJson,
-) {
+) : AligulacSource {
     private val base = if (baseUrl.endsWith("/")) baseUrl else "$baseUrl/"
 
     /** Newest computed period; cheap, and tells the cache whether ratings changed. */
-    suspend fun latestPeriod(): PeriodDto =
+    override suspend fun latestPeriod(): PeriodDto =
         get(PeriodDto.serializer(), "periods/latest")
 
-    suspend fun rankings(
-        period: Int? = null,
-        race: String? = null,
-        country: String? = null,
-        matchup: String? = null,
-        limit: Int = RANKINGS_PAGE_SIZE,
-        offset: Int = 0,
+    override suspend fun rankings(
+        period: Int?,
+        race: String?,
+        country: String?,
+        matchup: String?,
+        limit: Int,
+        offset: Int,
     ): RankingsPageDto = get(
         RankingsPageDto.serializer(), "rankings",
         "period" to period, "race" to race, "country" to country, "matchup" to matchup,
         "limit" to limit, "offset" to offset,
     )
 
-    /** [ids] uses the `id[in]` batch filter, so several players cost one request. */
-    suspend fun players(
-        query: String? = null,
-        race: String? = null,
-        country: String? = null,
-        ids: Collection<Int>? = null,
-        limit: Int = DEFAULT_PAGE_SIZE,
-        offset: Int = 0,
+    override suspend fun players(
+        query: String?,
+        race: String?,
+        country: String?,
+        ids: Collection<Int>?,
+        limit: Int,
+        offset: Int,
     ): Page<PlayerDto> = get(
         Page.serializer(PlayerDto.serializer()), "players",
         "q" to query, "race" to race, "country" to country,
@@ -51,25 +50,22 @@ class AligulacApi(
         "limit" to limit, "offset" to offset,
     )
 
-    suspend fun player(
-        id: Int,
-        expand: Set<PlayerExpand> = setOf(PlayerExpand.CURRENT_RATING, PlayerExpand.ALIASES, PlayerExpand.TOTAL_EARNINGS),
-    ): PlayerDto = get(
+    override suspend fun player(id: Int, expand: Set<PlayerExpand>): PlayerDto = get(
         PlayerDto.serializer(), "players/$id",
         "expand" to expand.joinToString(",") { it.wire }.ifEmpty { null },
     )
 
-    suspend fun playerMatches(id: Int, limit: Int = DEFAULT_PAGE_SIZE, offset: Int = 0): Page<MatchDto> = get(
+    override suspend fun playerMatches(id: Int, limit: Int, offset: Int): Page<MatchDto> = get(
         Page.serializer(MatchDto.serializer()), "players/$id/matches",
         "limit" to limit, "offset" to offset,
     )
 
-    suspend fun search(query: String, limit: Int? = null): SearchResultDto = get(
+    override suspend fun search(query: String, limit: Int?): SearchResultDto = get(
         SearchResultDto.serializer(), "search",
         "q" to query, "limit" to limit,
     )
 
-    suspend fun predictMatch(playerA: Int, playerB: Int, bestOf: Int): MatchPredictionDto {
+    override suspend fun predictMatch(playerA: Int, playerB: Int, bestOf: Int): MatchPredictionDto {
         require(bestOf > 0 && bestOf % 2 == 1) { "bestOf must be a positive odd number, was $bestOf" }
         return get(
             MatchPredictionDto.serializer(), "predictions/match",
@@ -134,6 +130,8 @@ class AligulacApi(
         const val DEFAULT_PAGE_SIZE = 50
         /** The server pages rankings in 40s, matching the website. */
         const val RANKINGS_PAGE_SIZE = 40
+        val DEFAULT_PLAYER_EXPAND: Set<PlayerExpand> =
+            setOf(PlayerExpand.CURRENT_RATING, PlayerExpand.ALIASES, PlayerExpand.TOTAL_EARNINGS)
         private const val DEFAULT_RETRY_AFTER_SECONDS = 60L
 
         // Spaces as %20 rather than '+'; commas left readable (legal in a query, used by CSV params).

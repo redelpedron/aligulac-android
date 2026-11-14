@@ -1,0 +1,252 @@
+package app.aligulite.data.repository
+
+import app.aligulite.data.api.AligulacApiException
+import app.aligulite.data.api.AligulacSource
+import app.aligulite.data.api.EventRefDto
+import app.aligulite.data.api.MatchDto
+import app.aligulite.data.api.MatchPredictionDto
+import app.aligulite.data.api.Page
+import app.aligulite.data.api.PageMeta
+import app.aligulite.data.api.PeriodDto
+import app.aligulite.data.api.PlayerDto
+import app.aligulite.data.api.PlayerExpand
+import app.aligulite.data.api.PlayerLiteDto
+import app.aligulite.data.api.PlayerRefDto
+import app.aligulite.data.api.RankingRowDto
+import app.aligulite.data.api.RankingsPageDto
+import app.aligulite.data.api.RatingDto
+import app.aligulite.data.api.SearchPlayerDto
+import app.aligulite.data.api.SearchResultDto
+import app.aligulite.data.cache.CachePolicy
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class AligulacRepositoryTest {
+
+    /** Scripted API: counts calls, can fail or be held open. */
+    private class FakeSource : AligulacSource {
+        var numGames = 76
+        var failRankings = false
+        var failSearch = false
+        var rankingsTotal = 100
+        var holdRankings: CompletableDeferred<Unit>? = null
+        var playerTag = "Serral"
+        val latestCalls = AtomicInteger()
+        val rankingsCalls = AtomicInteger()
+        val searchCalls = AtomicInteger()
+        val predictionCalls = AtomicInteger()
+
+        private fun period() = PeriodDto(id = 437, start = "2026-11-12", end = "2026-11-25", numGames = numGames)
+
+        override suspend fun latestPeriod(): PeriodDto {
+            latestCalls.incrementAndGet()
+            return period()
+        }
+
+        override suspend fun rankings(
+            period: Int?, race: String?, country: String?, matchup: String?, limit: Int, offset: Int,
+        ): RankingsPageDto {
+            rankingsCalls.incrementAndGet()
+            holdRankings?.await()
+            if (failRankings) throw AligulacApiException.RateLimited(30)
+            val rows = (offset until minOf(offset + limit, rankingsTotal)).map { i ->
+                RankingRowDto(
+                    rank = i + 1,
+                    player = PlayerLiteDto(id = 1000 + i, tag = "P$i", race = "Z", country = "FI"),
+                    rating = RatingDto(period = 437, rating = 2.0 - i * 0.01, dev = 0.1, displayRating = 3000 - i * 10),
+                )
+            }
+            return RankingsPageDto(rows, PageMeta(limit, offset, rankingsTotal), period())
+        }
+
+        override suspend fun players(
+            query: String?, race: String?, country: String?, ids: Collection<Int>?, limit: Int, offset: Int,
+        ): Page<PlayerDto> = error("not used")
+
+        override suspend fun player(id: Int, expand: Set<PlayerExpand>): PlayerDto = PlayerDto(
+            id = id,
+            tag = playerTag,
+            race = "Z",
+            country = "FI",
+            name = "Joona Sotala",
+            currentRating = RatingDto(period = 437, rating = 2.79, dev = 0.13),
+            totalEarnings = 1_000_000,
+        )
+
+        override suspend fun playerMatches(id: Int, limit: Int, offset: Int): Page<MatchDto> {
+            val match = MatchDto(
+                id = 499557, date = "2026-10-16", period = 435,
+                pla = PlayerLiteDto(id, "SerraL", "Z", "FI"),
+                plb = PlayerLiteDto(19468, "Percival", "T", "KR"),
+                sca = 3, scb = 0, rca = "Z", rcb = "T", bestof = 5,
+                eventobj = EventRefDto(159753, "Basilisk Big Brain Bouts #130 Match 3"),
+            )
+            return Page(listOf(match), PageMeta(limit, offset, 1))
+        }
+
+        override suspend fun search(query: String, limit: Int?): SearchResultDto {
+            searchCalls.incrementAndGet()
+            if (failSearch) throw AligulacApiException.RateLimited(30)
+            return SearchResultDto(query = query, players = listOf(SearchPlayerDto(485, "Serral", "Z", "FI")))
+        }
+
+        override suspend fun predictMatch(playerA: Int, playerB: Int, bestOf: Int): MatchPredictionDto {
+            predictionCalls.incrementAndGet()
+            return MatchPredictionDto(
+                players = listOf(PlayerRefDto(playerA, "A"), PlayerRefDto(playerB, "B")),
+                proba = 0.6,
+                probb = 0.4,
+            )
+        }
+    }
+
+    private val source = FakeSource()
+    private val dao = FakeCacheDao()
+    private var now = 1_800_000_000_000L
+    private val repo = AligulacRepository(
+        source = source,
+        dao = dao,
+        scope = CoroutineScope(SupervisorJob()),
+        clock = { now },
+    )
+    private val all = RankingFilter()
+
+    @Test
+    fun firstLoadFetchesAndStoresAPage() = runBlocking {
+        assertEquals(RefreshResult.Updated, repo.refreshRankings(all))
+
+        val rows = dao.rankingRows(all.key)
+        assertEquals(40, rows.size)
+        assertEquals(0, rows.first().listIndex)
+        assertEquals(3000, rows.first().displayRating)
+        assertEquals(1, source.rankingsCalls.get())
+        assertEquals(1, source.latestCalls.get())
+        // Ranked players are known by identity before their detail is fetched.
+        assertEquals("P0", dao.players[1000]?.tag)
+    }
+
+    @Test
+    fun repeatWithinTtlAndSameGenerationMakesNoRequests() = runBlocking {
+        repo.refreshRankings(all)
+        now += 10 * CachePolicy.MINUTE
+
+        assertEquals(RefreshResult.Fresh, repo.refreshRankings(all))
+        assertEquals(1, source.rankingsCalls.get())
+        assertEquals(1, source.latestCalls.get())
+    }
+
+    @Test
+    fun generationChangeRefetchesAndDropsOtherPages() = runBlocking {
+        repo.refreshRankings(all, page = 0)
+        repo.refreshRankings(all, page = 1)
+        assertEquals(80, dao.rankingRows(all.key).size)
+
+        now += 31 * CachePolicy.MINUTE // latest period due for its own refresh
+        source.numGames = 80 // new games were rated upstream
+
+        assertEquals(RefreshResult.Updated, repo.refreshRankings(all, page = 0))
+        assertEquals(40, dao.rankingRows(all.key).size)
+        assertNull("page 1 must be refetched under the new generation", dao.entries["rankings|${all.key}|1"])
+        assertEquals(3, source.rankingsCalls.get())
+    }
+
+    @Test
+    fun laterPagesKeepEarlierOnesWhenGenerationMatches() = runBlocking {
+        repo.refreshRankings(all, page = 0)
+        repo.refreshRankings(all, page = 1)
+        repo.refreshRankings(all, page = 2)
+
+        val rows = dao.rankingRows(all.key)
+        assertEquals(100, rows.size) // 40 + 40 + 20
+        assertEquals((0 until 100).toList(), rows.map { it.listIndex })
+    }
+
+    @Test
+    fun forceRespectsTheMinimumInterval() = runBlocking {
+        repo.refreshRankings(all)
+
+        now += 30_000
+        assertEquals(RefreshResult.Fresh, repo.refreshRankings(all, force = true))
+        now += 31_000
+        assertEquals(RefreshResult.Updated, repo.refreshRankings(all, force = true))
+        assertEquals(2, source.rankingsCalls.get())
+    }
+
+    @Test
+    fun failureKeepsCachedRows() = runBlocking {
+        repo.refreshRankings(all)
+        now += 25 * CachePolicy.HOUR
+        source.failRankings = true
+
+        val result = repo.refreshRankings(all)
+
+        assertTrue(result is RefreshResult.Failed)
+        assertTrue((result as RefreshResult.Failed).hasCachedData)
+        assertTrue(result.error is AligulacApiException.RateLimited)
+        assertEquals(40, dao.rankingRows(all.key).size)
+    }
+
+    @Test
+    fun concurrentRefreshesShareOneRequest() = runBlocking {
+        val hold = CompletableDeferred<Unit>()
+        source.holdRankings = hold
+
+        val calls = List(3) { async { repo.refreshRankings(all) } }
+        repeat(20) { yield() }
+        hold.complete(Unit)
+        calls.forEach { it.await() }
+
+        assertEquals(1, source.rankingsCalls.get())
+    }
+
+    @Test
+    fun matchListsUpdateIdentityWithoutWipingPlayerDetail() = runBlocking {
+        repo.refreshPlayer(485)
+        assertEquals(2.79, dao.players[485]?.rating!!, 1e-9)
+
+        repo.refreshPlayerMatches(485)
+
+        val serral = dao.players.getValue(485)
+        assertEquals("SerraL", serral.tag) // identity follows the newest data
+        assertEquals(2.79, serral.rating!!, 1e-9) // details survive
+        assertEquals("Joona Sotala", serral.name)
+        assertEquals("Percival", dao.players[19468]?.tag)
+        assertEquals(1, dao.matches.size)
+    }
+
+    @Test
+    fun searchIsCachedPerNormalisedQueryAndServedStaleWhenOffline() = runBlocking {
+        repo.search("Serral")
+        repo.search("  serral ")
+        assertEquals(1, source.searchCalls.get())
+
+        now += 25 * CachePolicy.HOUR
+        source.failSearch = true
+        val stale = repo.search("serral")
+
+        assertEquals(485, stale.players.single().id)
+        assertEquals(2, source.searchCalls.get())
+    }
+
+    @Test
+    fun predictionIsReusedUntilRatingsMove() = runBlocking {
+        repo.predictMatch(49, 485, 7)
+        now += 10 * CachePolicy.MINUTE
+        repo.predictMatch(49, 485, 7)
+        assertEquals(1, source.predictionCalls.get())
+
+        now += 31 * CachePolicy.MINUTE
+        source.numGames = 90
+        repo.predictMatch(49, 485, 7)
+        assertEquals(2, source.predictionCalls.get())
+    }
+}
