@@ -2,6 +2,7 @@ package app.aligulite.data.repository
 
 import app.aligulite.data.api.AligulacApiException
 import app.aligulite.data.api.AligulacSource
+import app.aligulite.data.api.EventDto
 import app.aligulite.data.api.EventRefDto
 import app.aligulite.data.api.H2HPlayerDto
 import app.aligulite.data.api.HeadToHeadDto
@@ -17,6 +18,7 @@ import app.aligulite.data.api.PlayerRefDto
 import app.aligulite.data.api.RankingRowDto
 import app.aligulite.data.api.RankingsPageDto
 import app.aligulite.data.api.RatingDto
+import app.aligulite.data.api.ResultsByDateDto
 import app.aligulite.data.api.SearchPlayerDto
 import app.aligulite.data.api.SearchResultDto
 import app.aligulite.data.api.TeamDetailDto
@@ -25,6 +27,8 @@ import app.aligulite.data.api.TeamMemberDto
 import app.aligulite.data.api.TeamMemberPlayerDto
 import app.aligulite.data.api.TeamSort
 import app.aligulite.data.cache.CachePolicy
+import java.time.LocalDate
+import java.time.ZoneOffset
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -55,6 +59,8 @@ class AligulacRepositoryTest {
         val teamCalls = AtomicInteger()
         val h2hCalls = AtomicInteger()
         var failH2h = false
+        val resultsCalls = AtomicInteger()
+        val eventCalls = AtomicInteger()
         var teamsTotal = 60
         var roster = listOf(485, 5414)
 
@@ -123,6 +129,19 @@ class AligulacRepositoryTest {
             )
         }
 
+        override suspend fun resultsByDate(date: String): ResultsByDateDto {
+            resultsCalls.incrementAndGet()
+            return ResultsByDateDto(date = date)
+        }
+
+        override suspend fun event(id: Int): EventDto {
+            eventCalls.incrementAndGet()
+            return EventDto(id = id, fullname = "Event $id")
+        }
+
+        override suspend fun eventMatches(id: Int, limit: Int): Page<MatchDto> =
+            Page(emptyList(), PageMeta(limit, 0, 0))
+
         override suspend fun teams(sort: TeamSort, limit: Int, offset: Int): Page<TeamDto> {
             teamsCalls.incrementAndGet()
             val rows = (offset until minOf(offset + limit, teamsTotal)).map { i ->
@@ -166,6 +185,7 @@ class AligulacRepositoryTest {
         dao = dao,
         scope = CoroutineScope(SupervisorJob()),
         clock = { now },
+        zone = ZoneOffset.UTC,
     )
     private val all = RankingFilter()
 
@@ -358,5 +378,32 @@ class AligulacRepositoryTest {
 
         assertEquals("Maru", stale.playerA.tag)
         assertEquals(2, source.h2hCalls.get())
+    }
+
+    @Test
+    fun recentResultsRecheckEvery30MinutesOldOnesAreKept() = runBlocking {
+        val today = repo.today()
+        val lastWeek = today.minusDays(7)
+        repo.results(today)
+        repo.results(lastWeek)
+        assertEquals(2, source.resultsCalls.get())
+
+        now += 31 * CachePolicy.MINUTE
+        repo.results(today) // recent: stale after 30 minutes
+        repo.results(lastWeek) // archive: still fresh
+        assertEquals(3, source.resultsCalls.get())
+    }
+
+    @Test
+    fun todayFollowsTheInjectedClockAndZone() {
+        // 1_800_000_000_000 ms is 2027-01-15T08:00:00Z.
+        assertEquals(LocalDate.of(2027, 1, 15), repo.today())
+    }
+
+    @Test
+    fun eventDetailIsCached() = runBlocking {
+        repo.event(159753)
+        repo.event(159753)
+        assertEquals(1, source.eventCalls.get())
     }
 }

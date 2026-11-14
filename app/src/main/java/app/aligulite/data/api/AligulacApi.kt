@@ -78,6 +78,18 @@ class AligulacApi(
         "limit" to limit, "offset" to offset,
     )
 
+    override suspend fun resultsByDate(date: String): ResultsByDateDto = get(
+        ResultsByDateDto.serializer(), "results/by-date",
+        "date" to date,
+    )
+
+    override suspend fun event(id: Int): EventDto = get(EventDto.serializer(), "events/$id")
+
+    override suspend fun eventMatches(id: Int, limit: Int): Page<MatchDto> = get(
+        Page.serializer(MatchDto.serializer()), "events/$id/matches",
+        "limit" to limit,
+    )
+
     override suspend fun teams(sort: TeamSort, limit: Int, offset: Int): Page<TeamDto> = get(
         Page.serializer(TeamDto.serializer()), "teams",
         "sort" to sort.wire, "limit" to limit, "offset" to offset,

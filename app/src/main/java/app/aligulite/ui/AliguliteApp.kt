@@ -24,6 +24,8 @@ import app.aligulite.AppContainer
 import app.aligulite.R
 import app.aligulite.data.settings.ThemeMode
 import app.aligulite.ui.about.AboutScreen
+import app.aligulite.ui.event.EventScreen
+import app.aligulite.ui.event.EventViewModel
 import app.aligulite.ui.h2h.HeadToHeadScreen
 import app.aligulite.ui.h2h.HeadToHeadViewModel
 import app.aligulite.ui.picker.PickedPlayer
@@ -32,6 +34,8 @@ import app.aligulite.ui.player.PlayerScreen
 import app.aligulite.ui.player.PlayerViewModel
 import app.aligulite.ui.rankings.RankingsScreen
 import app.aligulite.ui.rankings.RankingsViewModel
+import app.aligulite.ui.results.ResultsScreen
+import app.aligulite.ui.results.ResultsViewModel
 import app.aligulite.ui.search.SearchScreen
 import app.aligulite.ui.search.SearchViewModel
 import app.aligulite.ui.teams.TeamRankingsScreen
@@ -47,7 +51,13 @@ data object RankingsRoute
 data object TeamsRoute
 
 @Serializable
+data object ResultsRoute
+
+@Serializable
 data object SearchRoute
+
+@Serializable
+data class EventRoute(val id: Int)
 
 @Serializable
 data class PlayerRoute(val id: Int)
@@ -68,12 +78,14 @@ data class HeadToHeadRoute(val playerA: Int, val playerB: Int)
 private enum class Tab(val label: String, @DrawableRes val icon: Int, val route: Any) {
     PLAYERS("Players", R.drawable.ic_players, RankingsRoute),
     TEAMS("Teams", R.drawable.ic_teams, TeamsRoute),
+    RESULTS("Results", R.drawable.ic_results, ResultsRoute),
     SEARCH("Search", R.drawable.ic_search, SearchRoute),
 }
 
 private fun NavDestination?.isTab(tab: Tab): Boolean = when (tab) {
     Tab.PLAYERS -> this?.hasRoute<RankingsRoute>() == true
     Tab.TEAMS -> this?.hasRoute<TeamsRoute>() == true
+    Tab.RESULTS -> this?.hasRoute<ResultsRoute>() == true
     Tab.SEARCH -> this?.hasRoute<SearchRoute>() == true
 }
 
@@ -113,8 +125,32 @@ fun AliguliteApp(container: AppContainer, themeMode: ThemeMode, onToggleTheme: (
                 onToggleTheme = onToggleTheme,
                 onOpenPlayer = { nav.navigate(PlayerRoute(it)) },
                 onOpenTeam = { nav.navigate(TeamRoute(it)) },
+                onOpenEvent = { nav.navigate(EventRoute(it)) },
                 onOpenAbout = { nav.navigate(AboutRoute) },
                 bottomBar = bottomBar,
+            )
+        }
+        composable<ResultsRoute> {
+            val vm = viewModel { ResultsViewModel(container.repository) }
+            ResultsScreen(
+                viewModel = vm,
+                themeMode = themeMode,
+                onToggleTheme = onToggleTheme,
+                onOpenEvent = { nav.navigate(EventRoute(it)) },
+                onOpenHeadToHead = { a, b -> nav.navigate(HeadToHeadRoute(a, b)) },
+                onOpenAbout = { nav.navigate(AboutRoute) },
+                bottomBar = bottomBar,
+            )
+        }
+        composable<EventRoute> { entry ->
+            val id = entry.toRoute<EventRoute>().id
+            val vm = viewModel { EventViewModel(id, container.repository) }
+            EventScreen(
+                viewModel = vm,
+                themeMode = themeMode,
+                onToggleTheme = onToggleTheme,
+                onBack = { nav.popBackStack() },
+                onOpenHeadToHead = { a, b -> nav.navigate(HeadToHeadRoute(a, b)) },
             )
         }
         composable<PlayerRoute> { entry ->

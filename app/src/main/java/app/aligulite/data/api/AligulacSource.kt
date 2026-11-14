@@ -34,6 +34,14 @@ interface AligulacSource {
     /** Matches between [playerA] and [playerB], newest first, with the all-time score line. */
     suspend fun headToHead(playerA: Int, playerB: Int, limit: Int = AligulacApi.DEFAULT_PAGE_SIZE, offset: Int = 0): HeadToHeadDto
 
+    /** Matches played on [date] (yyyy-MM-dd), grouped by event. */
+    suspend fun resultsByDate(date: String): ResultsByDateDto
+
+    suspend fun event(id: Int): EventDto
+
+    /** Matches anywhere in the event's subtree, newest first. */
+    suspend fun eventMatches(id: Int, limit: Int = AligulacApi.DEFAULT_PAGE_SIZE): Page<MatchDto>
+
     suspend fun teams(sort: TeamSort, limit: Int = AligulacApi.DEFAULT_PAGE_SIZE, offset: Int = 0): Page<TeamDto>
 
     /** Team with its current players and staff. */

@@ -46,6 +46,11 @@ object CachePolicies {
     val PREDICTION = CachePolicy(maxAgeMillis = 6 * CachePolicy.HOUR, generationBound = true)
     /** Team scores are recomputed with the ratings. */
     val TEAM_RANKINGS = CachePolicy(maxAgeMillis = CachePolicy.DAY, generationBound = true)
+    /** Today's and yesterday's results still change as matches are entered. */
+    val RESULTS_RECENT = CachePolicy(maxAgeMillis = 30 * CachePolicy.MINUTE, generationBound = false)
+    /** Older days rarely change. */
+    val RESULTS_ARCHIVE = CachePolicy(maxAgeMillis = 30 * CachePolicy.DAY, generationBound = false)
+    val EVENT = CachePolicy(maxAgeMillis = 6 * CachePolicy.HOUR, generationBound = false)
     /** Rosters change with transfers, not with ratings. */
     val TEAM = CachePolicy(maxAgeMillis = 12 * CachePolicy.HOUR, generationBound = false)
 }

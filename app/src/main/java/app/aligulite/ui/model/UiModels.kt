@@ -1,6 +1,9 @@
 package app.aligulite.ui.model
 
 import app.aligulite.data.api.AligulacApiException
+import app.aligulite.data.api.EventDto
+import app.aligulite.data.api.MatchDto
+import app.aligulite.data.api.ResultsByDateDto
 import app.aligulite.data.api.H2HPlayerDto
 import app.aligulite.data.api.HeadToHeadDto
 import app.aligulite.data.api.MatchPredictionDto
@@ -14,6 +17,8 @@ import app.aligulite.data.repository.RefreshResult
 import app.aligulite.domain.Display
 import app.aligulite.domain.RatingScale
 import app.aligulite.data.repository.toEntity
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 // Screen-ready models: everything already scaled and formatted, so composables only lay out.
@@ -252,6 +257,90 @@ fun MatchPredictionDto.toUi(bestOf: Int) = MatchPredictionUi(
     percentA = Display.percent(proba),
     percentB = Display.percent(probb),
     outcomes = outcomes.map { OutcomeUi(it.sca, it.scb, Display.percent(it.prob), it.sca > it.scb) },
+)
+
+/** A match seen neutrally, as in results lists: A on the left, B on the right. */
+data class ResultMatchUi(
+    val matchId: Long,
+    val aId: Int,
+    val aTag: String,
+    val aRace: String,
+    val aFlag: String?,
+    val bId: Int,
+    val bTag: String,
+    val bRace: String,
+    val bFlag: String?,
+    val scoreA: Int,
+    val scoreB: Int,
+    val date: String,
+    val event: String?,
+)
+
+fun MatchDto.toResultUi() = ResultMatchUi(
+    matchId = id,
+    aId = pla.id,
+    aTag = pla.tag,
+    aRace = rca,
+    aFlag = Display.flag(pla.country),
+    bId = plb.id,
+    bTag = plb.tag,
+    bRace = rcb,
+    bFlag = Display.flag(plb.country),
+    scoreA = sca,
+    scoreB = scb,
+    date = date,
+    event = eventobj?.fullname,
+)
+
+data class EventGroupUi(val eventId: Int, val eventName: String, val matches: List<ResultMatchUi>)
+
+data class ResultsUi(
+    val date: LocalDate,
+    val dateLabel: String,
+    val matchCount: Int,
+    val groups: List<EventGroupUi>,
+    /** Nearest earlier/later days with results, when the server knows them. */
+    val previousDate: LocalDate?,
+    val nextDate: LocalDate?,
+)
+
+private val DAY_LABEL = DateTimeFormatter.ofPattern("EEE d MMM yyyy", Locale.US)
+
+fun dayLabel(date: LocalDate): String = date.format(DAY_LABEL)
+
+fun ResultsByDateDto.toUi(): ResultsUi {
+    val day = LocalDate.parse(date)
+    return ResultsUi(
+        date = day,
+        dateLabel = dayLabel(day),
+        matchCount = matchCount,
+        groups = events.map { group ->
+            EventGroupUi(group.event.id, group.event.fullname, group.matches.map { it.toResultUi() })
+        },
+        previousDate = prevDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+        nextDate = nextDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+    )
+}
+
+data class EventUi(
+    val id: Int,
+    val name: String,
+    val fullName: String,
+    val kind: String?,
+    val dates: String?,
+)
+
+fun EventDto.toUi() = EventUi(
+    id = id,
+    name = name.ifBlank { fullname },
+    fullName = fullname,
+    kind = type?.replaceFirstChar { it.uppercase() },
+    dates = when {
+        earliest == null && latest == null -> null
+        earliest == latest || latest == null -> earliest
+        earliest == null -> latest
+        else -> "$earliest – $latest"
+    },
 )
 
 /** One line for a snackbar; null when there's nothing worth telling the user. */

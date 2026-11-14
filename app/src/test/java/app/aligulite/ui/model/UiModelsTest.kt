@@ -2,10 +2,13 @@ package app.aligulite.ui.model
 
 import app.aligulite.data.api.AligulacApiException
 import app.aligulite.data.api.AligulacJson
+import app.aligulite.data.api.EventDto
 import app.aligulite.data.api.HeadToHeadDto
 import app.aligulite.data.api.MatchPredictionDto
 import app.aligulite.data.api.PlayerRefDto
 import app.aligulite.data.api.PredictionOutcomeDto
+import app.aligulite.data.api.ResultsByDateDto
+import java.time.LocalDate
 import app.aligulite.data.db.MatchEntity
 import app.aligulite.data.db.PlayerEntity
 import app.aligulite.data.db.RankingEntryEntity
@@ -168,5 +171,33 @@ class UiModelsTest {
         assertTrue(ui.outcomes[0].aWins)
         assertFalse(ui.outcomes[1].aWins)
         assertEquals("35.0%", ui.outcomes[1].probability)
+    }
+
+    @Test
+    fun resultsDayGroupsMatchesByEvent() {
+        val raw = requireNotNull(javaClass.getResource("/fixtures/results_2026-11-13.json")).readText()
+        val ui = AligulacJson.decodeFromString(ResultsByDateDto.serializer(), raw).toUi()
+
+        assertEquals("Fri 13 Nov 2026", ui.dateLabel)
+        assertEquals(LocalDate.of(2026, 11, 12), ui.previousDate)
+        assertEquals(LocalDate.of(2026, 11, 14), ui.nextDate)
+        assertEquals(8, ui.groups.size)
+        val first = ui.groups.first()
+        assertEquals("SC2Online Elite Rising Star #21 LB Round 6", first.eventName)
+        val match = first.matches.single()
+        assertEquals("ART", match.aTag)
+        assertEquals(2 to 1, match.scoreA to match.scoreB)
+        assertEquals("\uD83C\uDDF7\uD83C\uDDFA", match.aFlag) // RU
+        // The R (random) player keeps the race they were listed with in that match.
+        assertEquals("R", ui.groups.flatMap { it.matches }.single { it.bTag == "HackErIsTop" }.bRace)
+    }
+
+    @Test
+    fun eventDates() {
+        assertEquals("2014-08-30 – 2015-02-21", EventDto(1, fullname = "x", earliest = "2014-08-30", latest = "2015-02-21").toUi().dates)
+        assertEquals("2014-08-30", EventDto(1, fullname = "x", earliest = "2014-08-30", latest = "2014-08-30").toUi().dates)
+        assertNull(EventDto(1, fullname = "x").toUi().dates)
+        assertEquals("Category", EventDto(1, fullname = "x", type = "category").toUi().kind)
+        assertEquals("x", EventDto(1, fullname = "x").toUi().name)
     }
 }

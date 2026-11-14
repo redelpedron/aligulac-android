@@ -4,6 +4,10 @@ import app.aligulite.data.api.AligulacApi
 import app.aligulite.data.api.AligulacApiException
 import app.aligulite.data.api.AligulacJson
 import app.aligulite.data.api.AligulacSource
+import app.aligulite.data.api.EventDto
+import app.aligulite.data.api.MatchDto
+import app.aligulite.data.api.Page
+import app.aligulite.data.api.ResultsByDateDto
 import app.aligulite.data.api.HeadToHeadDto
 import app.aligulite.data.api.MatchPredictionDto
 import app.aligulite.data.api.SearchResultDto
@@ -21,6 +25,9 @@ import app.aligulite.data.db.ResponseCacheEntity
 import app.aligulite.data.db.TeamEntity
 import app.aligulite.data.db.TeamMemberEntity
 import app.aligulite.data.db.TeamRankingEntryEntity
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.KSerializer
@@ -55,6 +62,7 @@ class AligulacRepository(
     scope: CoroutineScope,
     private val json: Json = AligulacJson,
     private val clock: () -> Long = System::currentTimeMillis,
+    private val zone: ZoneId = ZoneId.systemDefault(),
 ) {
     private val flights = SingleFlight<String>(scope)
 
@@ -259,6 +267,41 @@ class AligulacRepository(
             val generation = currentGeneration()
             cachedResponse(key, CachePolicies.PLAYER_MATCHES, HeadToHeadDto.serializer(), generation, force) {
                 source.headToHead(playerA, playerB, limit = AligulacApi.DEFAULT_PAGE_SIZE, offset = 0)
+            }
+        }
+    }
+
+    /** The device's current date, from the same clock the cache uses. */
+    fun today(): LocalDate = Instant.ofEpochMilli(now()).atZone(zone).toLocalDate()
+
+    /** A day's results; recent days are rechecked every 30 minutes, older ones kept for a month. */
+    suspend fun results(date: LocalDate, force: Boolean = false): ResultsByDateDto {
+        val key = "results|$date"
+        val policy = if (date.isBefore(today().minusDays(1))) CachePolicies.RESULTS_ARCHIVE else CachePolicies.RESULTS_RECENT
+        return flights.run(key) {
+            cachedResponse(key, policy, ResultsByDateDto.serializer(), generation = null, force = force) {
+                source.resultsByDate(date.toString())
+            }
+        }
+    }
+
+    suspend fun event(id: Int, force: Boolean = false): EventDto {
+        val key = "event|$id"
+        return flights.run(key) {
+            cachedResponse(key, CachePolicies.EVENT, EventDto.serializer(), generation = null, force = force) {
+                source.event(id)
+            }
+        }
+    }
+
+    /** The 50 most recent matches in the event's subtree. */
+    suspend fun eventMatches(id: Int, force: Boolean = false): Page<MatchDto> {
+        val key = "event-matches|$id"
+        return flights.run(key) {
+            cachedResponse(
+                key, CachePolicies.EVENT, Page.serializer(MatchDto.serializer()), generation = null, force = force,
+            ) {
+                source.eventMatches(id, limit = AligulacApi.DEFAULT_PAGE_SIZE)
             }
         }
     }

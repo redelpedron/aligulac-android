@@ -255,6 +255,37 @@ data class HeadToHeadDto(
     val summary: H2HSummaryDto = H2HSummaryDto(),
 )
 
+/** One event's matches within /results/by-date. */
+@Serializable
+data class ResultsEventGroupDto(
+    val event: EventRefDto,
+    val matches: List<MatchDto> = emptyList(),
+)
+
+/** /results/by-date: a day's matches grouped by event, with the neighbouring days that have results. */
+@Serializable
+data class ResultsByDateDto(
+    val date: String,
+    val events: List<ResultsEventGroupDto> = emptyList(),
+    @SerialName("match_count") val matchCount: Int = 0,
+    @SerialName("prev_date") val prevDate: String? = null,
+    @SerialName("next_date") val nextDate: String? = null,
+)
+
+/** A node of Aligulac's event tree (category, event or round). */
+@Serializable
+data class EventDto(
+    val id: Int,
+    val name: String = "",
+    val fullname: String,
+    val type: String? = null,
+    val category: String? = null,
+    val parent: Int? = null,
+    val prizepool: Boolean? = null,
+    val earliest: String? = null,
+    val latest: String? = null,
+)
+
 /** A team in /teams lists. Score fields are null for teams Aligulac doesn't score. */
 @Serializable
 data class TeamDto(

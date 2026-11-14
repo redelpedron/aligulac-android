@@ -1,5 +1,6 @@
 package app.aligulite.ui.search
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -49,6 +50,7 @@ fun SearchScreen(
     onToggleTheme: () -> Unit,
     onOpenPlayer: (Int) -> Unit,
     onOpenTeam: (Int) -> Unit,
+    onOpenEvent: (Int) -> Unit,
     onOpenAbout: () -> Unit,
     bottomBar: @Composable () -> Unit,
 ) {
@@ -76,7 +78,7 @@ fun SearchScreen(
             OutlinedTextField(
                 value = state.query,
                 onValueChange = viewModel::onQueryChange,
-                placeholder = { Text("Players and teams") },
+                placeholder = { Text("Players, teams and events") },
                 singleLine = true,
                 leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
                 trailingIcon = if (state.query.isNotEmpty()) {
@@ -104,7 +106,7 @@ fun SearchScreen(
                 when {
                     state.query.isBlank() -> favouritesSection(state.favourites, onOpenPlayer, onOpenTeam)
                     state.error != null -> message(state.error!!)
-                    result != null && result.players.isEmpty() && result.teams.isEmpty() ->
+                    result != null && result.players.isEmpty() && result.teams.isEmpty() && result.events.isEmpty() ->
                         message("Nothing found for “${state.query.trim()}”.")
                     result != null -> {
                         if (result.players.isNotEmpty()) {
@@ -132,6 +134,18 @@ fun SearchScreen(
                                 )
                             }
                         }
+                        if (result.events.isNotEmpty()) {
+                            sectionTitle("Events")
+                            items(result.events, key = { "e-${it.id}" }) { e ->
+                                EntryRow(
+                                    race = null,
+                                    title = e.fullname,
+                                    subtitle = null,
+                                    onClick = { onOpenEvent(e.id) },
+                                    icon = R.drawable.ic_results,
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -145,7 +159,7 @@ private fun LazyListScope.favouritesSection(
     onOpenTeam: (Int) -> Unit,
 ) {
     if (favourites.isEmpty()) {
-        message("Search for a player or team. Tap the star on their page to keep them here.")
+        message("Search for a player, team or event. Tap the star on a player or team to keep them here.")
         return
     }
     sectionTitle("Favourites")
@@ -184,9 +198,15 @@ private fun LazyListScope.message(text: String) {
     }
 }
 
-/** One result row. Teams pass a null [race] and get a team icon in the badge's place. */
+/** One result row. Teams and events pass a null [race] and show [icon] in the badge's place. */
 @Composable
-private fun EntryRow(race: String?, title: String, subtitle: String?, onClick: () -> Unit) {
+private fun EntryRow(
+    race: String?,
+    title: String,
+    subtitle: String?,
+    onClick: () -> Unit,
+    @DrawableRes icon: Int = R.drawable.ic_teams,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -198,7 +218,7 @@ private fun EntryRow(race: String?, title: String, subtitle: String?, onClick: (
             RaceBadge(race)
         } else {
             Icon(
-                painter = painterResource(R.drawable.ic_teams),
+                painter = painterResource(icon),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(24.dp),

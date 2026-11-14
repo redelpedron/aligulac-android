@@ -125,4 +125,37 @@ class DtoParsingTest {
         assertEquals(34, h2h.summary.gamesA)
         assertEquals(72, h2h.summary.gamesB)
     }
+
+    @Test
+    fun resultsByDate() {
+        val day = json.decodeFromString(ResultsByDateDto.serializer(), Fixtures.read("results_2026-11-13.json"))
+
+        assertEquals("2026-11-13", day.date)
+        assertEquals(18, day.matchCount)
+        assertEquals(8, day.events.size)
+        assertEquals(18, day.events.sumOf { it.matches.size })
+        assertEquals("2026-11-12", day.prevDate)
+        assertEquals("2026-11-14", day.nextDate)
+        assertEquals(160070, day.events.first().event.id)
+    }
+
+    @Test
+    fun eventsList() {
+        val page = json.decodeFromString(Page.serializer(EventDto.serializer()), Fixtures.read("events_list.json"))
+
+        assertEquals(155079, page.page.total)
+        val root = page.data[0]
+        assertEquals("category", root.type)
+        assertNull(root.parent)
+        assertEquals(41205, page.data[1].parent)
+        assertEquals("2014-08-30", page.data[1].earliest)
+    }
+
+    @Test
+    fun eventMatches() {
+        val page = json.decodeFromString(Page.serializer(MatchDto.serializer()), Fixtures.read("event_159753_matches.json"))
+
+        assertEquals(1, page.page.total)
+        assertEquals(499557L, page.data.single().id)
+    }
 }
