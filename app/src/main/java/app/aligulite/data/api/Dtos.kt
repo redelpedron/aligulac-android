@@ -124,6 +124,7 @@ data class PlayerDto(
     val aliases: List<String> = emptyList(),
     @SerialName("current_rating") val currentRating: RatingDto? = null,
     @SerialName("total_earnings") val totalEarnings: Long? = null,
+    @SerialName("current_teams") val currentTeams: List<TeamRefDto> = emptyList(),
 )
 
 @Serializable

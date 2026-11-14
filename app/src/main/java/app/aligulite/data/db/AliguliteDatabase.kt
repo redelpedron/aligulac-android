@@ -15,8 +15,8 @@ import androidx.room3.RoomDatabase
         TeamEntity::class,
         TeamMemberEntity::class,
     ],
-    // 2: team tables. 3: team roster size. Bumping the version wipes the cache (destructive migration).
-    version = 3,
+    // 2: team tables. 3: team roster size. 4: player's current team. Bumping the version wipes the cache (destructive migration).
+    version = 4,
     // A disposable cache: schema changes use destructive migration, so no schema history is kept.
     exportSchema = false,
 )

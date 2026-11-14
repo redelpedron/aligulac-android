@@ -12,6 +12,7 @@ import java.time.LocalDate
 import app.aligulite.data.db.MatchEntity
 import app.aligulite.data.db.PlayerEntity
 import app.aligulite.data.db.RankingEntryEntity
+import app.aligulite.data.db.TeamMemberEntity
 import app.aligulite.data.db.TeamRankingEntryEntity
 import app.aligulite.data.repository.RefreshResult
 import app.aligulite.domain.Display
@@ -201,5 +202,27 @@ class UiModelsTest {
         assertNull(EventDto(1, fullname = "x").toUi().dates)
         assertEquals("Category", EventDto(1, fullname = "x", type = "category").toUi().kind)
         assertEquals("x", EventDto(1, fullname = "x").toUi().name)
+    }
+
+    @Test
+    fun rosterRatingComesFromTheCachedDetail() {
+        val member = TeamMemberEntity(505, 485, "Serral", "Z", "FI", null, playing = true, since = null)
+        val notFetched = member.toUi()
+        assertNull(notFetched.rating)
+        assertFalse(notFetched.ratingKnown)
+
+        val unrated = member.toUi(PlayerEntity(485, "Serral", "Z", "FI", detailFetchedAt = 1L))
+        assertNull(unrated.rating)
+        assertTrue(unrated.ratingKnown)
+
+        val rated = member.toUi(PlayerEntity(485, "Serral", "Z", "FI", rating = 2.7973903819858736, detailFetchedAt = 1L))
+        assertEquals(3797, rated.rating)
+    }
+
+    @Test
+    fun playerHeaderLinksTheCurrentTeam() {
+        val header = PlayerEntity(485, "Serral", "Z", "FI", teamId = 505, teamName = "BASILISK", detailFetchedAt = 1L).toUi()
+        assertEquals(505, header.teamId)
+        assertEquals("BASILISK", header.teamName)
     }
 }

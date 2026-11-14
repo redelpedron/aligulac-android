@@ -1,5 +1,6 @@
 package app.aligulite.ui.player
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,6 +55,7 @@ fun PlayerScreen(
     onToggleTheme: () -> Unit,
     onBack: () -> Unit,
     onOpenPlayer: (Int) -> Unit,
+    onOpenTeam: (Int) -> Unit,
     onCompare: (tag: String) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -105,7 +107,7 @@ fun PlayerScreen(
         ) {
             LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
                 item(key = "header") {
-                    state.player?.let { PlayerHeader(it) }
+                    state.player?.let { PlayerHeader(it, onOpenTeam) }
                 }
                 item(key = "matches-title") {
                     Text(
@@ -138,7 +140,7 @@ fun PlayerScreen(
 }
 
 @Composable
-private fun PlayerHeader(player: PlayerHeaderUi) {
+private fun PlayerHeader(player: PlayerHeaderUi, onOpenTeam: (Int) -> Unit) {
     Column(Modifier.padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             RaceBadge(player.race, width = 34.dp)
@@ -150,6 +152,16 @@ private fun PlayerHeader(player: PlayerHeaderUi) {
                 )
                 val subtitle = listOfNotNull(player.name, Display.raceName(player.race)).joinToString(" · ")
                 Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (player.teamId != null) {
+                    Text(
+                        text = player.teamName ?: "Team",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .clickable { onOpenTeam(player.teamId) }
+                            .padding(vertical = 4.dp),
+                    )
+                }
             }
         }
         Spacer(Modifier.height(16.dp))

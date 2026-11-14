@@ -55,6 +55,8 @@ internal fun PlayerDto.toEntity(fetchedAt: Long) = PlayerEntity(
     decay = currentRating?.decay,
     ratingPeriod = currentRating?.period,
     totalEarnings = totalEarnings,
+    teamId = currentTeams.firstOrNull()?.id,
+    teamName = currentTeams.firstOrNull()?.name?.takeIf { it.isNotBlank() },
     detailFetchedAt = fetchedAt,
 )
 

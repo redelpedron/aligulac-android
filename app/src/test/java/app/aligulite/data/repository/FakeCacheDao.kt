@@ -60,6 +60,8 @@ class FakeCacheDao : CacheDao() {
 
     override suspend fun player(id: Int) = players[id]
     override fun observePlayer(id: Int): Flow<PlayerEntity?> = version.map { players[id] }
+
+    override fun observePlayers(ids: List<Int>): Flow<List<PlayerEntity>> = version.map { ids.mapNotNull { players[it] } }
     override suspend fun upsertPlayer(player: PlayerEntity) { players[player.id] = player; changed() }
     override suspend fun insertPlayersIfAbsent(players: List<PlayerEntity>) {
         players.forEach { this.players.putIfAbsent(it.id, it) }

@@ -3,18 +3,25 @@ package app.aligulite.ui.teams
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.aligulite.data.repository.AligulacRepository
+import app.aligulite.data.repository.RefreshResult
 import app.aligulite.data.settings.Favourite
 import app.aligulite.data.settings.FavouritesRepository
 import app.aligulite.ui.model.TeamHeaderUi
 import app.aligulite.ui.model.TeamMemberUi
 import app.aligulite.ui.model.toUi
 import app.aligulite.ui.model.userMessage
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -27,6 +34,7 @@ data class TeamUiState(
     val isFavourite: Boolean = false,
 )
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class TeamViewModel(
     private val teamId: Int,
     private val repository: AligulacRepository,
@@ -37,13 +45,23 @@ class TeamViewModel(
 
     val messages: Flow<String> = messageChannel.receiveAsFlow()
 
+    private val members = repository.observeTeamMembers(teamId)
+
+    /** Cached detail rows of the roster, keyed by player id; ratings come from here. */
+    private val details = members.flatMapLatest { list ->
+        if (list.isEmpty()) flowOf(emptyMap()) else repository.observePlayers(list.map { it.playerId }).map { rows -> rows.associateBy { it.id } }
+    }
+
+    private var ratingsJob: Job? = null
+
     val state: StateFlow<TeamUiState> = combine(
         repository.observeTeam(teamId),
-        repository.observeTeamMembers(teamId),
+        members,
+        details,
         refreshing,
         favourites.isFavourite(Favourite.Kind.TEAM, teamId),
-    ) { team, members, isRefreshing, isFavourite ->
-        val ui = members.map { it.toUi() }
+    ) { team, members, details, isRefreshing, isFavourite ->
+        val ui = members.map { it.toUi(details[it.playerId]) }
         TeamUiState(
             team = team?.toUi(),
             players = ui.filter { it.playing },
@@ -73,6 +91,24 @@ class TeamViewModel(
                 repository.refreshTeam(teamId, force).userMessage()?.let { messageChannel.send(it) }
             } finally {
                 refreshing.value = false
+            }
+            fetchRosterRatings()
+        }
+    }
+
+    /**
+     * The API has no batch lookup, so ratings come one player detail at a time, through the
+     * request gate and the per-player cache (players fetched recently cost nothing). Stops at the
+     * first failure rather than queueing a run of doomed requests.
+     */
+    private fun fetchRosterRatings() {
+        ratingsJob?.cancel()
+        ratingsJob = viewModelScope.launch {
+            val ids = repository.observeTeamMembers(teamId).first()
+                .filter { it.playing }
+                .map { it.playerId }
+            for (id in ids) {
+                if (repository.refreshPlayer(id) is RefreshResult.Failed) break
             }
         }
     }

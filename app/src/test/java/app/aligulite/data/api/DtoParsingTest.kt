@@ -203,4 +203,14 @@ class DtoParsingTest {
         assertTrue(p.table.isEmpty())
         assertEquals(listOf("Serral", "Maru"), p.meanres.map { it.pla.tag })
     }
+
+    @Test
+    fun playerDetailCarriesCurrentTeam() {
+        val player = json.decodeFromString(PlayerDto.serializer(), Fixtures.read("player_485_detail.json"))
+        assertEquals("Serral", player.tag)
+        assertEquals(505, player.currentTeams.single().id)
+        assertEquals("BASILISK", player.currentTeams.single().name)
+        assertEquals(1869920L, player.totalEarnings)
+        assertEquals(3797, app.aligulite.domain.RatingScale.display(player.currentRating!!.rating))
+    }
 }

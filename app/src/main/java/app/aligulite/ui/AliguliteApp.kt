@@ -199,6 +199,7 @@ fun AliguliteApp(container: AppContainer, themeMode: ThemeMode, onToggleTheme: (
                 onToggleTheme = onToggleTheme,
                 onBack = { nav.popBackStack() },
                 onOpenPlayer = { nav.navigate(PlayerRoute(it)) },
+                onOpenTeam = { nav.navigate(TeamRoute(it)) },
                 onCompare = { tag -> nav.navigate(PickPlayerRoute("Compare $tag with…")) },
             )
         }

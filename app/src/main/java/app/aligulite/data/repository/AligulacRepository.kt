@@ -81,6 +81,8 @@ class AligulacRepository(
 
     fun observePlayer(id: Int): Flow<PlayerEntity?> = dao.observePlayer(id)
 
+    fun observePlayers(ids: List<Int>): Flow<List<PlayerEntity>> = dao.observePlayers(ids)
+
     fun observePlayerMatches(id: Int, limit: Int): Flow<List<MatchEntity>> = dao.observePlayerMatches(id, limit)
 
     /** Bookkeeping of the first match page, including the player's total match count. */

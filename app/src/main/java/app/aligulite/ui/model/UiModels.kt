@@ -66,6 +66,8 @@ data class PlayerHeaderUi(
     val vsT: Int?,
     val vsZ: Int?,
     val earnings: String?,
+    val teamId: Int? = null,
+    val teamName: String? = null,
     val hasDetail: Boolean,
 )
 
@@ -84,6 +86,8 @@ fun PlayerEntity.toUi(): PlayerHeaderUi {
         vsT = base?.let { RatingScale.displayVersus(it, ratingVsT ?: 0.0) },
         vsZ = base?.let { RatingScale.displayVersus(it, ratingVsZ ?: 0.0) },
         earnings = totalEarnings?.takeIf { it > 0 }?.let(Display::usd),
+        teamId = teamId,
+        teamName = teamName,
         hasDetail = detailFetchedAt != null,
     )
 }
@@ -186,15 +190,22 @@ data class TeamMemberUi(
     val flag: String?,
     val name: String?,
     val playing: Boolean,
+    /** Display rating, once the player's detail is cached; null when unrated or not fetched yet. */
+    val rating: Int? = null,
+    /** Whether the player's detail has been fetched, so a missing [rating] means unrated. */
+    val ratingKnown: Boolean = false,
 )
 
-fun TeamMemberEntity.toUi() = TeamMemberUi(
+/** [player] is the cached detail row for this member, if any. */
+fun TeamMemberEntity.toUi(player: PlayerEntity? = null) = TeamMemberUi(
     playerId = playerId,
     tag = tag,
     race = race,
     flag = Display.flag(country),
     name = name,
     playing = playing,
+    rating = player?.rating?.let(RatingScale::display),
+    ratingKnown = player?.detailFetchedAt != null,
 )
 
 private fun formatScore(value: Double): String = String.format(Locale.US, "%.2f", value)

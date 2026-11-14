@@ -89,6 +89,9 @@ abstract class CacheDao {
     @Query("SELECT * FROM player WHERE id = :id")
     abstract fun observePlayer(id: Int): Flow<PlayerEntity?>
 
+    @Query("SELECT * FROM player WHERE id IN (:ids)")
+    abstract fun observePlayers(ids: List<Int>): Flow<List<PlayerEntity>>
+
     @Upsert
     abstract suspend fun upsertPlayer(player: PlayerEntity)
 

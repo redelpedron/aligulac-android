@@ -52,6 +52,9 @@ data class PlayerEntity(
     val decay: Int? = null,
     val ratingPeriod: Int? = null,
     val totalEarnings: Long? = null,
+    /** First current team, from the detail fetch. */
+    val teamId: Int? = null,
+    val teamName: String? = null,
     val detailFetchedAt: Long? = null,
 )
 

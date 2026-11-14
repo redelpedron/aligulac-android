@@ -179,7 +179,12 @@ class AligulacApi(
         /** The server pages rankings in 40s, matching the website. */
         const val RANKINGS_PAGE_SIZE = 40
         val DEFAULT_PLAYER_EXPAND: Set<PlayerExpand> =
-            setOf(PlayerExpand.CURRENT_RATING, PlayerExpand.ALIASES, PlayerExpand.TOTAL_EARNINGS)
+            setOf(
+                PlayerExpand.CURRENT_RATING,
+                PlayerExpand.CURRENT_TEAMS,
+                PlayerExpand.ALIASES,
+                PlayerExpand.TOTAL_EARNINGS,
+            )
         private const val DEFAULT_RETRY_AFTER_SECONDS = 60L
 
         // Spaces as %20 rather than '+'; commas left readable (legal in a query, used by CSV params).
