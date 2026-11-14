@@ -1,5 +1,6 @@
 package app.aligulite.ui.predict
 
+import app.aligulite.data.api.EnteredResult
 import app.aligulite.data.api.GroupPredictionDto
 import app.aligulite.data.api.PredictionFormat
 import app.aligulite.domain.Display
@@ -51,6 +52,18 @@ data class LikelyMatchUi(
     val scoreB: Int,
 )
 
+/** A match whose players are known, offered for entering its result. */
+data class OpenMatchUi(
+    val id: String,
+    val stage: String,
+    val aTag: String,
+    val aRace: String,
+    val bTag: String,
+    val bRace: String,
+    /** The result the user entered, if any. */
+    val entered: EnteredResult?,
+)
+
 data class TeamOddsUi(val teamA: String, val draw: String?, val teamB: String)
 
 data class GroupPredictionUi(
@@ -58,7 +71,18 @@ data class GroupPredictionUi(
     val rows: List<PlacementRowUi>,
     val teamOdds: TeamOddsUi?,
     val likely: List<LikelyMatchUi>,
+    val openMatches: List<OpenMatchUi> = emptyList(),
+    /** Entered results the server couldn't use, with its reason. */
+    val rejected: List<String> = emptyList(),
 )
+
+/** Every final score of a best-of-[bestOf], A's wins first (biggest margin first), then B's. */
+fun possibleScores(bestOf: Int): List<Pair<Int, Int>> {
+    val needed = (bestOf + 1) / 2
+    val aWins = (0 until needed).map { needed to it }
+    val bWins = (needed - 1 downTo 0).map { it to needed }
+    return aWins + bWins
+}
 
 /** Column headings for a standings table whose rows hold [count] probabilities. */
 fun placementColumns(mode: PredictMode, count: Int): List<String> = List(count) { i ->
@@ -82,7 +106,8 @@ private fun ordinal(n: Int): String = n.toString() + when {
     else -> "th"
 }
 
-fun GroupPredictionDto.toUi(mode: PredictMode): GroupPredictionUi {
+fun GroupPredictionDto.toUi(mode: PredictMode, entered: List<EnteredResult> = emptyList()): GroupPredictionUi {
+    val byId = entered.associateBy { it.matchId }
     val width = table.maxOfOrNull { it.probs.size } ?: 0
     return GroupPredictionUi(
         columns = placementColumns(mode, width),
@@ -97,5 +122,11 @@ fun GroupPredictionDto.toUi(mode: PredictMode): GroupPredictionUi {
         likely = meanres.map {
             LikelyMatchUi(it.eventText, it.pla.tag, it.pla.race, it.plb.tag, it.plb.race, it.scoreA, it.scoreB)
         },
+        openMatches = matches
+            .filter { it.pla.id != 0 && it.plb.id != 0 } // skip byes
+            .map {
+                OpenMatchUi(it.identifier, it.eventText, it.pla.tag, it.pla.race, it.plb.tag, it.plb.race, byId[it.identifier])
+            },
+        rejected = applied.filter { !it.ok }.map { "${it.id}: ${it.skipped ?: "not applied"}" },
     )
 }

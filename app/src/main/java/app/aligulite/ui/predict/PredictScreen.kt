@@ -168,7 +168,11 @@ fun PredictScreen(
                             .fillMaxWidth()
                             .padding(16.dp),
                     )
-                    state.result != null -> ResultCards(state.result!!)
+                    state.result != null -> ResultCards(
+                        result = state.result!!,
+                        bestOf = state.bestOf,
+                        onSetResult = viewModel::setResult,
+                    )
                     !state.complete -> Text(
                         text = "Fill every slot with a different player to predict.",
                         style = MaterialTheme.typography.bodyMedium,
@@ -238,7 +242,7 @@ private fun SlotRow(label: String, player: PickedPlayer?, onPick: () -> Unit, on
 }
 
 @Composable
-private fun ResultCards(result: GroupPredictionUi) {
+private fun ResultCards(result: GroupPredictionUi, bestOf: Int, onSetResult: (String, Pair<Int, Int>?) -> Unit) {
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         result.teamOdds?.let { odds ->
             ResultCard("Series") {
@@ -281,7 +285,58 @@ private fun ResultCards(result: GroupPredictionUi) {
                 }
             }
         }
+        if (result.openMatches.isNotEmpty()) {
+            ResultCard("Enter results already played") {
+                Text(
+                    text = "Pick a final score and the rest is simulated around it.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                result.openMatches.forEachIndexed { index, match ->
+                    if (index == 0 || result.openMatches[index - 1].stage != match.stage) {
+                        Text(
+                            text = match.stage,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                    }
+                    ResultEntry(match, bestOf, onSetResult)
+                }
+                result.rejected.forEach {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                }
+            }
+        }
         Spacer(Modifier.height(16.dp))
+    }
+}
+
+/** "Serral vs Maru" plus one chip per possible final score; tapping the selected chip clears it. */
+@Composable
+private fun ResultEntry(match: OpenMatchUi, bestOf: Int, onSetResult: (String, Pair<Int, Int>?) -> Unit) {
+    val entered = match.entered?.let { it.scoreA to it.scoreB }
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+        RaceBadge(match.aRace, width = 14.dp)
+        Spacer(Modifier.width(6.dp))
+        Text(match.aTag, style = MaterialTheme.typography.bodyMedium)
+        Text("  vs  ", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(match.bTag, style = MaterialTheme.typography.bodyMedium)
+        Spacer(Modifier.width(6.dp))
+        RaceBadge(match.bRace, width = 14.dp)
+    }
+    Row(
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        possibleScores(bestOf).forEach { score ->
+            val selected = entered == score
+            FilterChip(
+                selected = selected,
+                onClick = { onSetResult(match.id, if (selected) null else score) },
+                label = { Text("${score.first}–${score.second}") },
+            )
+        }
     }
 }
 

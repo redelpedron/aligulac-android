@@ -98,11 +98,16 @@ class AligulacApi(
     private fun Map<String, String>.asQuery(): Array<Pair<String, Any?>> =
         entries.map { (name, value) -> name to value }.toTypedArray()
 
-    override suspend fun predictGroup(format: PredictionFormat, players: List<Int>, bestOf: Int): GroupPredictionDto {
+    override suspend fun predictGroup(
+        format: PredictionFormat,
+        players: List<Int>,
+        bestOf: Int,
+        results: List<EnteredResult>,
+    ): GroupPredictionDto {
         require(bestOf > 0 && bestOf % 2 == 1) { "bestOf must be a positive odd number, was $bestOf" }
         return get(
             GroupPredictionDto.serializer(), "predictions/${format.wire}",
-            "players" to players.joinToString(","), "bo" to bestOf,
+            "players" to players.joinToString(","), "bo" to bestOf, "results" to results.toQueryValue(),
         )
     }
 

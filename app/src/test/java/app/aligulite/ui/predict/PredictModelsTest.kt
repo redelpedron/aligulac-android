@@ -1,6 +1,7 @@
 package app.aligulite.ui.predict
 
 import app.aligulite.data.api.AligulacJson
+import app.aligulite.data.api.EnteredResult
 import app.aligulite.data.api.GroupPredictionDto
 import app.aligulite.ui.picker.PickedPlayer
 import org.junit.Assert.assertEquals
@@ -78,5 +79,26 @@ class PredictModelsTest {
         assertTrue(listOf(p(1), p(2), p(3)).isComplete())
         assertFalse(listOf(p(1), null, p(3)).isComplete())
         assertFalse(listOf(p(1), p(1), p(3)).isComplete())
+    }
+
+    @Test
+    fun possibleScoresPerBestOf() {
+        assertEquals(listOf(1 to 0, 0 to 1), possibleScores(1))
+        assertEquals(listOf(2 to 0, 2 to 1, 1 to 2, 0 to 2), possibleScores(3))
+        assertEquals(8, possibleScores(7).size)
+        assertEquals(4 to 0, possibleScores(7).first())
+        assertEquals(0 to 4, possibleScores(7).last())
+    }
+
+    @Test
+    fun openMatchesCarryWhatWasEntered() {
+        val entered = listOf(EnteredResult("1", 2, 0))
+        val ui = fixture("predict_dual.json").toUi(PredictMode.DUAL, entered)
+
+        assertEquals(listOf("1", "2"), ui.openMatches.map { it.id })
+        assertEquals(entered.single(), ui.openMatches[0].entered)
+        assertNull(ui.openMatches[1].entered)
+        assertEquals("Serral", ui.openMatches[0].aTag)
+        assertTrue(ui.rejected.isEmpty())
     }
 }

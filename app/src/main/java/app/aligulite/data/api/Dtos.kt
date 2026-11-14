@@ -251,6 +251,16 @@ data class MatchNodeDto(
     val fixed: Boolean = false,
 )
 
+/** How the server handled one entered result; [skipped] says why when [ok] is false. */
+@Serializable
+data class AppliedResultDto(
+    val id: String,
+    val a: Int = 0,
+    val b: Int = 0,
+    val ok: Boolean = true,
+    val skipped: String? = null,
+)
+
 /**
  * Shared shape of the dual, round-robin, single-elimination and proleague predictions: each
  * format fills the fields it uses (proleague has team odds instead of a standings table).
@@ -261,11 +271,21 @@ data class GroupPredictionDto(
     val bo: List<Int> = emptyList(),
     val table: List<StandingRowDto> = emptyList(),
     val meanres: List<MatchNodeDto> = emptyList(),
+    /** Matches whose players are known so far; entered results come back with fixed = true. */
+    val matches: List<MatchNodeDto> = emptyList(),
+    val applied: List<AppliedResultDto> = emptyList(),
     val nrounds: Int? = null,
     val proba: Double? = null,
     val probb: Double? = null,
     @SerialName("prob_draw") val probDraw: Double? = null,
 )
+
+/** A finished match entered into a prediction: [scoreA]–[scoreB] for the match called [matchId]. */
+data class EnteredResult(val matchId: String, val scoreA: Int, val scoreB: Int)
+
+/** The `results` query value: "id:a-b,…" in identifier order (ids may contain dashes; the last colon splits). */
+fun List<EnteredResult>.toQueryValue(): String? =
+    sortedBy { it.matchId }.joinToString(",") { "${it.matchId}:${it.scoreA}-${it.scoreB}" }.ifEmpty { null }
 
 /** Group and bracket formats Aligulac can simulate. */
 enum class PredictionFormat(val wire: String) {

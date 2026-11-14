@@ -2,6 +2,7 @@ package app.aligulite.data.repository
 
 import app.aligulite.data.api.AligulacApiException
 import app.aligulite.data.api.AligulacSource
+import app.aligulite.data.api.EnteredResult
 import app.aligulite.data.api.EventDto
 import app.aligulite.data.api.EventRefDto
 import app.aligulite.data.api.GroupPredictionDto
@@ -148,8 +149,16 @@ class AligulacRepositoryTest {
         override suspend fun eventMatches(id: Int, limit: Int, after: Map<String, String>): Page<MatchDto> =
             Page(emptyList(), PageMeta(limit, 0, 0))
 
-        override suspend fun predictGroup(format: PredictionFormat, players: List<Int>, bestOf: Int): GroupPredictionDto {
+        val groupResults = mutableListOf<List<EnteredResult>>()
+
+        override suspend fun predictGroup(
+            format: PredictionFormat,
+            players: List<Int>,
+            bestOf: Int,
+            results: List<EnteredResult>,
+        ): GroupPredictionDto {
             groupCalls.incrementAndGet()
+            groupResults += results
             return GroupPredictionDto(format = format.wire, bo = listOf(bestOf))
         }
 
@@ -438,5 +447,17 @@ class AligulacRepositoryTest {
         repo.headToHead(49, 485, after = mapOf("offset" to "50"))
 
         assertEquals(listOf(emptyMap(), mapOf("offset" to "50")), source.h2hPages)
+    }
+
+    @Test
+    fun enteredResultsAreSentAndKeyTheCache() = runBlocking {
+        val lineUp = listOf(485, 49, 233, 5414)
+        val serralWon = listOf(EnteredResult("1", 2, 0))
+        repo.predictGroup(PredictionFormat.DUAL, lineUp, 3)
+        repo.predictGroup(PredictionFormat.DUAL, lineUp, 3, serralWon)
+        repo.predictGroup(PredictionFormat.DUAL, lineUp, 3, serralWon)
+
+        assertEquals(2, source.groupCalls.get())
+        assertEquals(listOf(emptyList(), serralWon), source.groupResults)
     }
 }

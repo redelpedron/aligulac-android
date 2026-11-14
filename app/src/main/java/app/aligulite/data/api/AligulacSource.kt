@@ -54,8 +54,16 @@ interface AligulacSource {
         after: Map<String, String> = emptyMap(),
     ): Page<MatchDto>
 
-    /** Simulate a group or bracket; [players] are in seed order, [bestOf] one value for every match. */
-    suspend fun predictGroup(format: PredictionFormat, players: List<Int>, bestOf: Int): GroupPredictionDto
+    /**
+     * Simulate a group or bracket; [players] are in seed order, [bestOf] one value for every match,
+     * [results] matches already played.
+     */
+    suspend fun predictGroup(
+        format: PredictionFormat,
+        players: List<Int>,
+        bestOf: Int,
+        results: List<EnteredResult> = emptyList(),
+    ): GroupPredictionDto
 
     suspend fun teams(sort: TeamSort, limit: Int = AligulacApi.DEFAULT_PAGE_SIZE, offset: Int = 0): Page<TeamDto>
 

@@ -3,6 +3,7 @@ package app.aligulite.ui.predict
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.aligulite.data.api.AligulacApiException
+import app.aligulite.data.api.EnteredResult
 import app.aligulite.data.repository.AligulacRepository
 import app.aligulite.data.repository.RefreshResult
 import app.aligulite.ui.model.userMessage
@@ -18,6 +19,8 @@ data class PredictUiState(
     val mode: PredictMode = PredictMode.DUAL,
     val slots: List<PickedPlayer?> = List(PredictMode.DUAL.defaultSize) { null },
     val bestOf: Int = 3,
+    /** Matches already played, fed into the simulation. */
+    val results: List<EnteredResult> = emptyList(),
     val predicting: Boolean = false,
     val result: GroupPredictionUi? = null,
     val error: String? = null,
@@ -40,8 +43,18 @@ class PredictViewModel(private val repository: AligulacRepository) : ViewModel()
 
     fun selectBestOf(bestOf: Int) {
         val hadResult = mutableState.value.result != null
-        mutableState.update { it.copy(bestOf = bestOf) }
+        // Entered scores belong to the old match length, so they go.
+        mutableState.update { it.copy(bestOf = bestOf, results = emptyList()) }
         if (hadResult) predict()
+    }
+
+    /** Enter (or with null, clear) the final score of match [matchId], then re-run the simulation. */
+    fun setResult(matchId: String, score: Pair<Int, Int>?) {
+        mutableState.update { state ->
+            val others = state.results.filterNot { it.matchId == matchId }
+            state.copy(results = if (score == null) others else others + EnteredResult(matchId, score.first, score.second))
+        }
+        predict()
     }
 
     fun grow() = changeField { it.copy(slots = it.slots.resized(it.mode.grown(it.slots.size))) }
@@ -74,7 +87,8 @@ class PredictViewModel(private val repository: AligulacRepository) : ViewModel()
         mutableState.update { it.copy(predicting = true, error = null) }
         predictionJob = viewModelScope.launch {
             try {
-                val result = repository.predictGroup(format, players, current.bestOf).toUi(current.mode)
+                val result = repository.predictGroup(format, players, current.bestOf, current.results)
+                    .toUi(current.mode, current.results)
                 mutableState.update { it.copy(predicting = false, result = result) }
             } catch (e: AligulacApiException) {
                 mutableState.update {
@@ -87,7 +101,7 @@ class PredictViewModel(private val repository: AligulacRepository) : ViewModel()
     /** Any change to the line-up invalidates the shown result. */
     private fun changeField(transform: (PredictUiState) -> PredictUiState) {
         predictionJob?.cancel()
-        mutableState.update { transform(it).copy(result = null, error = null, predicting = false) }
+        mutableState.update { transform(it).copy(result = null, error = null, predicting = false, results = emptyList()) }
     }
 
     companion object {
