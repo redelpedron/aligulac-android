@@ -254,12 +254,15 @@ private fun ResultCards(result: GroupPredictionUi) {
         }
         if (result.likely.isNotEmpty()) {
             ResultCard("Most likely results") {
-                result.likely.forEach { match ->
-                    Text(
-                        text = match.stage,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                result.likely.forEachIndexed { index, match ->
+                    // Label each stage once, not on every match in it.
+                    if (index == 0 || result.likely[index - 1].stage != match.stage) {
+                        Text(
+                            text = match.stage,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 6.dp)) {
                         RaceBadge(match.aRace, width = 14.dp)
                         Spacer(Modifier.width(6.dp))

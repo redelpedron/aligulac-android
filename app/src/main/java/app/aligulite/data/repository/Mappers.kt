@@ -123,6 +123,7 @@ internal fun TeamDto.toRankingEntity(sortKey: String, listIndex: Int) = TeamRank
     smallRoster = smallRoster,
     scoreAk = scoreak,
     scorePl = scorepl,
+    numPlayers = numPlayers,
 )
 
 internal fun TeamDetailDto.toEntity(fetchedAt: Long) = TeamEntity(

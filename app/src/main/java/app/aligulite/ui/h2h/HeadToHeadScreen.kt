@@ -40,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.aligulite.R
 import app.aligulite.data.settings.ThemeMode
 import app.aligulite.ui.ThemeToggleButton
+import app.aligulite.ui.components.LoadMoreButton
 import app.aligulite.ui.components.PlayerMatchRow
 import app.aligulite.ui.components.RaceBadge
 import app.aligulite.ui.model.HeadToHeadUi
@@ -98,22 +99,28 @@ fun HeadToHeadScreen(
                 }
 
                 if (record != null) {
+                    // Pages can overlap when matches are added between requests; keys must stay unique.
+                    val matches = (record.matches + state.moreMatches).distinctBy { it.matchId }
                     item(key = "matches-title") {
-                        val shown = record.matches.size
                         Text(
-                            text = if (record.totalMatches > shown) {
-                                "Matches · latest $shown of ${record.totalMatches}"
+                            text = if (record.totalMatches > matches.size) {
+                                "Matches · latest ${matches.size} of ${record.totalMatches}"
                             } else {
-                                "Matches · $shown"
+                                "Matches · ${matches.size}"
                             },
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
                         )
                     }
-                    items(record.matches, key = { it.matchId }) { match ->
+                    items(matches, key = { it.matchId }) { match ->
                         PlayerMatchRow(match = match, onClick = { onOpenPlayer(match.opponentId) })
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    }
+                    if (state.nextPage != null) {
+                        item(key = "more") {
+                            LoadMoreButton(loading = state.loadingMore, onClick = viewModel::loadMore)
+                        }
                     }
                 }
             }

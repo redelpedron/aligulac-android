@@ -183,4 +183,24 @@ class DtoParsingTest {
         assertEquals("2-1", p.meanres.last().identifier)
         assertEquals(2, p.meanres.last().scoreA)
     }
+
+    @Test
+    fun liveTeamListCarriesRosterSize() {
+        val page = json.decodeFromString(Page.serializer(TeamDto.serializer()), Fixtures.read("teams_live.json"))
+
+        assertEquals(528, page.page.total)
+        assertEquals(listOf(3, 8), page.data.map { it.numPlayers })
+        assertEquals(1.9992528928184554, page.data[1].meanrating!!, 1e-15)
+        assertEquals(mapOf("offset" to "2", "sort" to "-ak"), page.page.nextPageQuery())
+    }
+
+    @Test
+    fun proleaguePrediction() {
+        val p = json.decodeFromString(GroupPredictionDto.serializer(), Fixtures.read("predict_proleague.json"))
+
+        assertEquals(0.3000000000000002, p.proba!!, 1e-12)
+        assertEquals(0.4860000000000004, p.probDraw!!, 1e-12)
+        assertTrue(p.table.isEmpty())
+        assertEquals(listOf("Serral", "Maru"), p.meanres.map { it.pla.tag })
+    }
 }

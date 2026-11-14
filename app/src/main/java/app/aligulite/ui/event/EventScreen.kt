@@ -29,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.aligulite.R
 import app.aligulite.data.settings.ThemeMode
 import app.aligulite.ui.ThemeToggleButton
+import app.aligulite.ui.components.LoadMoreButton
 import app.aligulite.ui.components.ResultMatchRow
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -117,6 +118,11 @@ fun EventScreen(
                             showEvent = true,
                         )
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    }
+                    if (state.nextPage != null) {
+                        item(key = "more") {
+                            LoadMoreButton(loading = state.loadingMore, onClick = viewModel::loadMore)
+                        }
                     }
                 } else if (!state.loading && state.error == null) {
                     item(key = "empty") {

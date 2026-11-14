@@ -73,9 +73,14 @@ class AligulacApi(
         )
     }
 
-    override suspend fun headToHead(playerA: Int, playerB: Int, limit: Int, offset: Int): HeadToHeadDto = get(
+    override suspend fun headToHead(
+        playerA: Int,
+        playerB: Int,
+        limit: Int,
+        after: Map<String, String>,
+    ): HeadToHeadDto = get(
         HeadToHeadDto.serializer(), "players/$playerA/vs/$playerB/matches",
-        "limit" to limit, "offset" to offset,
+        "limit" to limit, *after.asQuery(),
     )
 
     override suspend fun resultsByDate(date: String): ResultsByDateDto = get(
@@ -85,10 +90,13 @@ class AligulacApi(
 
     override suspend fun event(id: Int): EventDto = get(EventDto.serializer(), "events/$id")
 
-    override suspend fun eventMatches(id: Int, limit: Int): Page<MatchDto> = get(
+    override suspend fun eventMatches(id: Int, limit: Int, after: Map<String, String>): Page<MatchDto> = get(
         Page.serializer(MatchDto.serializer()), "events/$id/matches",
-        "limit" to limit,
+        "limit" to limit, *after.asQuery(),
     )
+
+    private fun Map<String, String>.asQuery(): Array<Pair<String, Any?>> =
+        entries.map { (name, value) -> name to value }.toTypedArray()
 
     override suspend fun predictGroup(format: PredictionFormat, players: List<Int>, bestOf: Int): GroupPredictionDto {
         require(bestOf > 0 && bestOf % 2 == 1) { "bestOf must be a positive odd number, was $bestOf" }

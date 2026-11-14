@@ -31,16 +31,28 @@ interface AligulacSource {
 
     suspend fun predictMatch(playerA: Int, playerB: Int, bestOf: Int): MatchPredictionDto
 
-    /** Matches between [playerA] and [playerB], newest first, with the all-time score line. */
-    suspend fun headToHead(playerA: Int, playerB: Int, limit: Int = AligulacApi.DEFAULT_PAGE_SIZE, offset: Int = 0): HeadToHeadDto
+    /**
+     * Matches between [playerA] and [playerB], newest first, with the all-time score line.
+     * [after] is a previous page's [nextPageQuery]; empty for the first page.
+     */
+    suspend fun headToHead(
+        playerA: Int,
+        playerB: Int,
+        limit: Int = AligulacApi.DEFAULT_PAGE_SIZE,
+        after: Map<String, String> = emptyMap(),
+    ): HeadToHeadDto
 
     /** Matches played on [date] (yyyy-MM-dd), grouped by event. */
     suspend fun resultsByDate(date: String): ResultsByDateDto
 
     suspend fun event(id: Int): EventDto
 
-    /** Matches anywhere in the event's subtree, newest first. */
-    suspend fun eventMatches(id: Int, limit: Int = AligulacApi.DEFAULT_PAGE_SIZE): Page<MatchDto>
+    /** Matches anywhere in the event's subtree, newest first; [after] as for [headToHead]. */
+    suspend fun eventMatches(
+        id: Int,
+        limit: Int = AligulacApi.DEFAULT_PAGE_SIZE,
+        after: Map<String, String> = emptyMap(),
+    ): Page<MatchDto>
 
     /** Simulate a group or bracket; [players] are in seed order, [bestOf] one value for every match. */
     suspend fun predictGroup(format: PredictionFormat, players: List<Int>, bestOf: Int): GroupPredictionDto

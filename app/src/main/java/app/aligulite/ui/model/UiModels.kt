@@ -136,6 +136,7 @@ data class TeamRowUi(
     /** Display-scale mean rating; null for small rosters (fewer than 5 rated players). */
     val rating: Int?,
     val smallRoster: Boolean,
+    val playerCount: Int?,
 )
 
 /** Active teams only, ranked 1..n in the server's order. */
@@ -150,6 +151,7 @@ fun List<TeamRankingEntryEntity>.toTeamRows(): List<TeamRowUi> =
             proleague = team.scorePl?.let(::formatScore),
             rating = teamRating(team.meanRating, team.smallRoster),
             smallRoster = team.smallRoster,
+            playerCount = team.numPlayers,
         )
     }
 

@@ -176,7 +176,11 @@ private fun TeamRow(row: TeamRowUi, sort: TeamSort, onClick: () -> Unit) {
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(row.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val note = listOfNotNull(row.shortName, if (row.smallRoster) "fewer than 5 rated players" else null)
+            val note = listOfNotNull(
+                row.shortName,
+                row.playerCount?.let { if (it == 1) "1 player" else "$it players" },
+                if (row.smallRoster) "fewer than 5 rated" else null,
+            )
             if (note.isNotEmpty()) {
                 Text(
                     text = note.joinToString(" · "),

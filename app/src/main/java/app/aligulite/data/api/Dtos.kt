@@ -1,5 +1,6 @@
 package app.aligulite.data.api
 
+import java.net.URLDecoder
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -25,6 +26,22 @@ data class PageMeta(
     val next: String? = null,
     val prev: String? = null,
 )
+
+/**
+ * Query parameters of the server's [PageMeta.next] link (offset or cursor, whatever it uses),
+ * minus `limit`; null on the last page. Following these keeps paging correct for both styles.
+ */
+fun PageMeta.nextPageQuery(): Map<String, String>? {
+    val query = next?.substringAfter('?', "")?.takeIf { it.isNotEmpty() } ?: return null
+    return query.split('&')
+        .mapNotNull { part ->
+            val name = URLDecoder.decode(part.substringBefore('='), Charsets.UTF_8)
+            if (name.isEmpty() || name == "limit") null
+            else name to URLDecoder.decode(part.substringAfter('=', ""), Charsets.UTF_8)
+        }
+        .toMap()
+        .takeIf { it.isNotEmpty() }
+}
 
 @Serializable
 data class Page<T>(
@@ -343,6 +360,7 @@ data class TeamDto(
     @SerialName("small_roster") val smallRoster: Boolean = false,
     val founded: String? = null,
     val disbanded: String? = null,
+    @SerialName("num_players") val numPlayers: Int? = null,
 )
 
 @Serializable

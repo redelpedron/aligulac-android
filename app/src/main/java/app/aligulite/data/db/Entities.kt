@@ -127,6 +127,7 @@ data class TeamRankingEntryEntity(
     val smallRoster: Boolean,
     val scoreAk: Double?,
     val scorePl: Double?,
+    val numPlayers: Int?,
 )
 
 @Entity(tableName = "team")

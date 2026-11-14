@@ -3,11 +3,14 @@ package app.aligulite.ui.h2h
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.aligulite.data.api.AligulacApiException
+import app.aligulite.data.api.nextPageQuery
 import app.aligulite.data.repository.AligulacRepository
 import app.aligulite.data.repository.RefreshResult
 import app.aligulite.ui.model.HeadToHeadUi
 import app.aligulite.ui.model.MatchPredictionUi
+import app.aligulite.ui.model.PlayerMatchUi
 import app.aligulite.ui.model.toUi
+import app.aligulite.data.repository.toEntity
 import app.aligulite.ui.model.userMessage
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,6 +23,11 @@ data class HeadToHeadUiState(
     val loading: Boolean = true,
     val record: HeadToHeadUi? = null,
     val error: String? = null,
+    /** Matches from pages after the first, appended by "Load more". */
+    val moreMatches: List<PlayerMatchUi> = emptyList(),
+    /** Where the next page starts; null when everything is shown. */
+    val nextPage: Map<String, String>? = null,
+    val loadingMore: Boolean = false,
     val bestOf: Int = 3,
     val predicting: Boolean = false,
     val prediction: MatchPredictionUi? = null,
@@ -43,6 +51,27 @@ class HeadToHeadViewModel(
 
     fun refresh() = loadRecord(force = true)
 
+    fun loadMore() {
+        val current = mutableState.value
+        val next = current.nextPage ?: return
+        if (current.loadingMore) return
+        viewModelScope.launch {
+            mutableState.update { it.copy(loadingMore = true) }
+            try {
+                val page = repository.headToHead(playerA, playerB, after = next)
+                mutableState.update {
+                    it.copy(
+                        loadingMore = false,
+                        moreMatches = it.moreMatches + page.data.map { m -> m.toEntity(fetchedAt = 0).toUi(playerA) },
+                        nextPage = page.page.nextPageQuery(),
+                    )
+                }
+            } catch (e: AligulacApiException) {
+                mutableState.update { it.copy(loadingMore = false, error = e.describe()) }
+            }
+        }
+    }
+
     fun selectBestOf(bestOf: Int) {
         if (bestOf == mutableState.value.bestOf && mutableState.value.prediction != null) return
         predict(bestOf)
@@ -52,8 +81,16 @@ class HeadToHeadViewModel(
         viewModelScope.launch {
             mutableState.update { it.copy(loading = true) }
             try {
-                val record = repository.headToHead(playerA, playerB, force).toUi()
-                mutableState.update { it.copy(loading = false, record = record, error = null) }
+                val dto = repository.headToHead(playerA, playerB, force = force)
+                mutableState.update {
+                    it.copy(
+                        loading = false,
+                        record = dto.toUi(),
+                        error = null,
+                        moreMatches = emptyList(),
+                        nextPage = dto.page.nextPageQuery(),
+                    )
+                }
             } catch (e: AligulacApiException) {
                 mutableState.update { it.copy(loading = false, error = e.describe()) }
             }

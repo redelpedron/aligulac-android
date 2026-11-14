@@ -121,12 +121,15 @@ class AligulacRepositoryTest {
             return SearchResultDto(query = query, players = listOf(SearchPlayerDto(485, "Serral", "Z", "FI")))
         }
 
-        override suspend fun headToHead(playerA: Int, playerB: Int, limit: Int, offset: Int): HeadToHeadDto {
+        val h2hPages = mutableListOf<Map<String, String>>()
+
+        override suspend fun headToHead(playerA: Int, playerB: Int, limit: Int, after: Map<String, String>): HeadToHeadDto {
+            h2hPages += after
             h2hCalls.incrementAndGet()
             if (failH2h) throw AligulacApiException.RateLimited(30)
             return HeadToHeadDto(
                 data = emptyList(),
-                page = PageMeta(limit, offset, 37),
+                page = PageMeta(limit, after["offset"]?.toInt() ?: 0, 37),
                 playerA = H2HPlayerDto(playerA, "Maru", "T"),
                 playerB = H2HPlayerDto(playerB, "Serral", "Z"),
             )
@@ -142,7 +145,7 @@ class AligulacRepositoryTest {
             return EventDto(id = id, fullname = "Event $id")
         }
 
-        override suspend fun eventMatches(id: Int, limit: Int): Page<MatchDto> =
+        override suspend fun eventMatches(id: Int, limit: Int, after: Map<String, String>): Page<MatchDto> =
             Page(emptyList(), PageMeta(limit, 0, 0))
 
         override suspend fun predictGroup(format: PredictionFormat, players: List<Int>, bestOf: Int): GroupPredictionDto {
@@ -426,5 +429,14 @@ class AligulacRepositoryTest {
         repo.predictGroup(PredictionFormat.DUAL, lineUp.reversed(), 3) // different seeding
         repo.predictGroup(PredictionFormat.ROUND_ROBIN, lineUp, 3) // different format
         assertEquals(4, source.groupCalls.get())
+    }
+
+    @Test
+    fun followUpPagesAreRequestedAndCachedSeparately() = runBlocking {
+        repo.headToHead(49, 485)
+        repo.headToHead(49, 485, after = mapOf("offset" to "50"))
+        repo.headToHead(49, 485, after = mapOf("offset" to "50"))
+
+        assertEquals(listOf(emptyMap(), mapOf("offset" to "50")), source.h2hPages)
     }
 }

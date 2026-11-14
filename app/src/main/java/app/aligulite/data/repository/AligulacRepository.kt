@@ -263,12 +263,17 @@ class AligulacRepository(
      * Head-to-head record and the 50 most recent meetings, cached like a player's match list.
      * Throws [AligulacApiException] only when nothing is cached to fall back on.
      */
-    suspend fun headToHead(playerA: Int, playerB: Int, force: Boolean = false): HeadToHeadDto {
-        val key = "h2h|$playerA|$playerB"
+    suspend fun headToHead(
+        playerA: Int,
+        playerB: Int,
+        after: Map<String, String> = emptyMap(),
+        force: Boolean = false,
+    ): HeadToHeadDto {
+        val key = "h2h|$playerA|$playerB" + pageSuffix(after)
         return flights.run(key) {
             val generation = currentGeneration()
             cachedResponse(key, CachePolicies.PLAYER_MATCHES, HeadToHeadDto.serializer(), generation, force) {
-                source.headToHead(playerA, playerB, limit = AligulacApi.DEFAULT_PAGE_SIZE, offset = 0)
+                source.headToHead(playerA, playerB, limit = AligulacApi.DEFAULT_PAGE_SIZE, after = after)
             }
         }
     }
@@ -308,14 +313,14 @@ class AligulacRepository(
         }
     }
 
-    /** The 50 most recent matches in the event's subtree. */
-    suspend fun eventMatches(id: Int, force: Boolean = false): Page<MatchDto> {
-        val key = "event-matches|$id"
+    /** 50 matches from the event's subtree, newest first; [after] continues from a previous page. */
+    suspend fun eventMatches(id: Int, after: Map<String, String> = emptyMap(), force: Boolean = false): Page<MatchDto> {
+        val key = "event-matches|$id" + pageSuffix(after)
         return flights.run(key) {
             cachedResponse(
                 key, CachePolicies.EVENT, Page.serializer(MatchDto.serializer()), generation = null, force = force,
             ) {
-                source.eventMatches(id, limit = AligulacApi.DEFAULT_PAGE_SIZE)
+                source.eventMatches(id, limit = AligulacApi.DEFAULT_PAGE_SIZE, after = after)
             }
         }
     }
@@ -373,6 +378,10 @@ class AligulacRepository(
         fun rankingsKey(filter: RankingFilter, page: Int) = rankingsPrefix(filter) + page
 
         fun playerMatchesKey(id: Int, page: Int) = "player-matches|$id|$page"
+
+        /** Stable cache-key suffix for a follow-up page (sorted, so parameter order doesn't matter). */
+        fun pageSuffix(after: Map<String, String>) =
+            if (after.isEmpty()) "" else "|" + after.toSortedMap().entries.joinToString("&") { "${it.key}=${it.value}" }
 
         fun teamRankingsPrefix(sort: TeamSort) = "teams|${sort.name}|"
 

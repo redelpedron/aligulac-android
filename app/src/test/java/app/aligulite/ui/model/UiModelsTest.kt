@@ -126,6 +126,7 @@ class UiModelsTest {
         fun entry(i: Int, active: Boolean, rating: Double?, small: Boolean) = TeamRankingEntryEntity(
             sortKey = "ALL_KILL", listIndex = i, teamId = 100 + i, name = "Team $i", shortName = "T$i",
             active = active, meanRating = rating, smallRoster = small, scoreAk = 1.234, scorePl = null,
+            numPlayers = 3,
         )
         val rows = listOf(
             entry(0, active = true, rating = 1.5, small = false),
@@ -138,6 +139,7 @@ class UiModelsTest {
         assertEquals(2500, rows[0].rating)
         assertNull(rows[1].rating)
         assertEquals("1.23", rows[0].allKill)
+        assertEquals(3, rows[0].playerCount)
         assertNull(rows[0].proleague)
     }
 
