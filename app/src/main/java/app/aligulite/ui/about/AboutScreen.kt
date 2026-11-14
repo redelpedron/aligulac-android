@@ -31,8 +31,8 @@ private val CREDITS = listOf(
         "or Aligulac.",
     "Colours" to "Gruvbox palette by Pavel Pertsev (github.com/morhetz/gruvbox), MIT License.",
     "Libraries" to "AndroidX and Jetpack Compose, Kotlin, kotlinx.coroutines and " +
-        "kotlinx.serialization, OkHttp and Okio: Apache License 2.0. The back-arrow icon path " +
-        "is from Google's Material icons, Apache License 2.0.",
+        "kotlinx.serialization, OkHttp and Okio: Apache License 2.0. The back, search, clear and " +
+        "star icon paths are from Google's Material icons, Apache License 2.0.",
 )
 
 @OptIn(ExperimentalMaterial3Api::class)

@@ -39,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.aligulite.R
 import app.aligulite.data.settings.ThemeMode
 import app.aligulite.ui.ThemeToggleButton
+import app.aligulite.ui.components.FavouriteButton
 import app.aligulite.ui.components.RaceBadge
 import app.aligulite.ui.model.TeamHeaderUi
 import app.aligulite.ui.model.TeamMemberUi
@@ -65,7 +66,14 @@ fun TeamScreen(
                         Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back")
                     }
                 },
-                actions = { ThemeToggleButton(mode = themeMode, onToggle = onToggleTheme) },
+                actions = {
+                    FavouriteButton(
+                        isFavourite = state.isFavourite,
+                        enabled = state.team != null,
+                        onToggle = viewModel::toggleFavourite,
+                    )
+                    ThemeToggleButton(mode = themeMode, onToggle = onToggleTheme)
+                },
             )
         },
         snackbarHost = { SnackbarHost(snackbar) },

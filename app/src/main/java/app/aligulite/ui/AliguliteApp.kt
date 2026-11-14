@@ -26,6 +26,8 @@ import app.aligulite.ui.player.PlayerScreen
 import app.aligulite.ui.player.PlayerViewModel
 import app.aligulite.ui.rankings.RankingsScreen
 import app.aligulite.ui.rankings.RankingsViewModel
+import app.aligulite.ui.search.SearchScreen
+import app.aligulite.ui.search.SearchViewModel
 import app.aligulite.ui.teams.TeamRankingsScreen
 import app.aligulite.ui.teams.TeamRankingsViewModel
 import app.aligulite.ui.teams.TeamScreen
@@ -39,6 +41,9 @@ data object RankingsRoute
 data object TeamsRoute
 
 @Serializable
+data object SearchRoute
+
+@Serializable
 data class PlayerRoute(val id: Int)
 
 @Serializable
@@ -50,11 +55,13 @@ data object AboutRoute
 private enum class Tab(val label: String, @DrawableRes val icon: Int, val route: Any) {
     PLAYERS("Players", R.drawable.ic_players, RankingsRoute),
     TEAMS("Teams", R.drawable.ic_teams, TeamsRoute),
+    SEARCH("Search", R.drawable.ic_search, SearchRoute),
 }
 
 private fun NavDestination?.isTab(tab: Tab): Boolean = when (tab) {
     Tab.PLAYERS -> this?.hasRoute<RankingsRoute>() == true
     Tab.TEAMS -> this?.hasRoute<TeamsRoute>() == true
+    Tab.SEARCH -> this?.hasRoute<SearchRoute>() == true
 }
 
 @Composable
@@ -85,9 +92,21 @@ fun AliguliteApp(container: AppContainer, themeMode: ThemeMode, onToggleTheme: (
                 bottomBar = bottomBar,
             )
         }
+        composable<SearchRoute> {
+            val vm = viewModel { SearchViewModel(container.repository, container.favourites) }
+            SearchScreen(
+                viewModel = vm,
+                themeMode = themeMode,
+                onToggleTheme = onToggleTheme,
+                onOpenPlayer = { nav.navigate(PlayerRoute(it)) },
+                onOpenTeam = { nav.navigate(TeamRoute(it)) },
+                onOpenAbout = { nav.navigate(AboutRoute) },
+                bottomBar = bottomBar,
+            )
+        }
         composable<PlayerRoute> { entry ->
             val id = entry.toRoute<PlayerRoute>().id
-            val vm = viewModel { PlayerViewModel(id, container.repository) }
+            val vm = viewModel { PlayerViewModel(id, container.repository, container.favourites) }
             PlayerScreen(
                 viewModel = vm,
                 themeMode = themeMode,
@@ -98,7 +117,7 @@ fun AliguliteApp(container: AppContainer, themeMode: ThemeMode, onToggleTheme: (
         }
         composable<TeamRoute> { entry ->
             val id = entry.toRoute<TeamRoute>().id
-            val vm = viewModel { TeamViewModel(id, container.repository) }
+            val vm = viewModel { TeamViewModel(id, container.repository, container.favourites) }
             TeamScreen(
                 viewModel = vm,
                 themeMode = themeMode,

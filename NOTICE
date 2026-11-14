@@ -26,8 +26,9 @@ Gruvbox by Pavel Pertsev (https://github.com/morhetz/gruvbox), MIT License.
 
 Icons
 -----
-app/src/main/res/drawable/ic_arrow_back.xml uses the Material "arrow_back" icon path by
-Google, Apache License 2.0. The other vector icons were drawn for this app.
+ic_arrow_back, ic_search, ic_close, ic_star and ic_star_outline in app/src/main/res/drawable
+use Material icon paths by Google, Apache License 2.0. The other vector icons were drawn for
+this app.
 
 Libraries (Apache License 2.0)
 ------------------------------

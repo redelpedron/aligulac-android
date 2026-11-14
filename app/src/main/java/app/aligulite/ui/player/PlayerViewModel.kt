@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import app.aligulite.data.api.AligulacApi
 import app.aligulite.data.repository.AligulacRepository
 import app.aligulite.data.repository.RefreshResult
+import app.aligulite.data.settings.Favourite
+import app.aligulite.data.settings.FavouritesRepository
 import app.aligulite.ui.model.PlayerHeaderUi
 import app.aligulite.ui.model.PlayerMatchUi
 import app.aligulite.ui.model.toUi
@@ -29,12 +31,14 @@ data class PlayerUiState(
     val totalMatches: Int? = null,
     val refreshing: Boolean = false,
     val loadingMore: Boolean = false,
+    val isFavourite: Boolean = false,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PlayerViewModel(
     private val playerId: Int,
     private val repository: AligulacRepository,
+    private val favourites: FavouritesRepository,
 ) : ViewModel() {
     /** How many 50-match pages the list shows. */
     private val pages = MutableStateFlow(1)
@@ -48,15 +52,16 @@ class PlayerViewModel(
         repository.observePlayer(playerId),
         pages.flatMapLatest { repository.observePlayerMatches(playerId, it * PAGE_SIZE) },
         repository.observePlayerMatchesInfo(playerId),
-        refreshing,
-        loadingMore,
-    ) { player, matches, info, isRefreshing, isLoadingMore ->
+        combine(refreshing, loadingMore) { a, b -> a to b },
+        favourites.isFavourite(Favourite.Kind.PLAYER, playerId),
+    ) { player, matches, info, (isRefreshing, isLoadingMore), isFavourite ->
         PlayerUiState(
             player = player?.toUi(),
             matches = matches.map { it.toUi(playerId) },
             totalMatches = info?.total,
             refreshing = isRefreshing,
             loadingMore = isLoadingMore,
+            isFavourite = isFavourite,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlayerUiState())
 
@@ -65,6 +70,13 @@ class PlayerViewModel(
     }
 
     fun refresh() = refreshAll(force = true)
+
+    fun toggleFavourite() {
+        val player = state.value.player ?: return
+        viewModelScope.launch {
+            favourites.toggle(Favourite(Favourite.Kind.PLAYER, player.id, player.tag, player.race, player.country))
+        }
+    }
 
     fun loadMore() {
         val current = state.value

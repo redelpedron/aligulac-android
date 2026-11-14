@@ -43,6 +43,7 @@ import app.aligulite.R
 import app.aligulite.data.settings.ThemeMode
 import app.aligulite.domain.Display
 import app.aligulite.ui.ThemeToggleButton
+import app.aligulite.ui.components.FavouriteButton
 import app.aligulite.ui.components.RaceBadge
 import app.aligulite.ui.model.PlayerHeaderUi
 import app.aligulite.ui.model.PlayerMatchUi
@@ -82,7 +83,14 @@ fun PlayerScreen(
                         Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back")
                     }
                 },
-                actions = { ThemeToggleButton(mode = themeMode, onToggle = onToggleTheme) },
+                actions = {
+                    FavouriteButton(
+                        isFavourite = state.isFavourite,
+                        enabled = state.player != null,
+                        onToggle = viewModel::toggleFavourite,
+                    )
+                    ThemeToggleButton(mode = themeMode, onToggle = onToggleTheme)
+                },
             )
         },
         snackbarHost = { SnackbarHost(snackbar) },

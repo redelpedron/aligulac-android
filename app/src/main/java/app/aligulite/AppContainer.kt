@@ -8,6 +8,7 @@ import app.aligulite.data.api.AligulacApi
 import app.aligulite.data.api.OkHttpTransport
 import app.aligulite.data.db.AliguliteDatabase
 import app.aligulite.data.repository.AligulacRepository
+import app.aligulite.data.settings.FavouritesRepository
 import app.aligulite.data.settings.SettingsRepository
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
@@ -23,6 +24,8 @@ class AppContainer(context: Context) {
     val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     val settings: SettingsRepository = SettingsRepository(appContext)
+
+    val favourites: FavouritesRepository = FavouritesRepository(appContext)
 
     private val httpClient: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
