@@ -21,12 +21,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import app.aligulite.data.api.AligulacApiException
 import app.aligulite.data.settings.ThemeMode
 import app.aligulite.ui.ThemeToggleButton
 import app.aligulite.ui.theme.AliguliteTheme
@@ -35,12 +37,22 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val settings = (application as AliguliteApplication).container.settings
+        val container = (application as AliguliteApplication).container
+        val settings = container.settings
 
         setContent {
             // null until DataStore answers (a few ms); the window background covers that gap.
             val mode by settings.themeMode.collectAsState(initial = null)
             val scope = rememberCoroutineScope()
+            // One live call on launch confirms the base URL; the real screens replace this.
+            val apiStatus by produceState("Checking API…") {
+                value = try {
+                    val period = container.api.latestPeriod()
+                    "API OK · period ${period.id} (${period.start} – ${period.end})"
+                } catch (e: AligulacApiException) {
+                    "API error · ${e.message}"
+                }
+            }
 
             mode?.let { current ->
                 // Bar icons follow the app's theme, not the system's.
@@ -57,6 +69,7 @@ class MainActivity : ComponentActivity() {
                 AliguliteTheme(mode = current) {
                     HomeScreen(
                         mode = current,
+                        apiStatus = apiStatus,
                         onToggleTheme = { scope.launch { settings.setThemeMode(current.toggled()) } },
                     )
                 }
@@ -67,7 +80,7 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun HomeScreen(mode: ThemeMode, onToggleTheme: () -> Unit) {
+private fun HomeScreen(mode: ThemeMode, apiStatus: String, onToggleTheme: () -> Unit) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
@@ -90,6 +103,11 @@ private fun HomeScreen(mode: ThemeMode, onToggleTheme: () -> Unit) {
                 text = "Aligulite ${BuildConfig.VERSION_NAME}",
                 style = MaterialTheme.typography.headlineMedium,
             )
+            Text(
+                text = apiStatus,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Button(onClick = {}) { Text("Primary") }
                 FilledTonalButton(onClick = {}) { Text("Tonal") }
@@ -106,11 +124,11 @@ private fun HomeScreen(mode: ThemeMode, onToggleTheme: () -> Unit) {
 @Preview(name = "Dark")
 @Composable
 private fun HomeScreenDarkPreview() {
-    AliguliteTheme(ThemeMode.DARK) { HomeScreen(ThemeMode.DARK, onToggleTheme = {}) }
+    AliguliteTheme(ThemeMode.DARK) { HomeScreen(ThemeMode.DARK, apiStatus = "API OK · period 437", onToggleTheme = {}) }
 }
 
 @Preview(name = "Light")
 @Composable
 private fun HomeScreenLightPreview() {
-    AliguliteTheme(ThemeMode.LIGHT) { HomeScreen(ThemeMode.LIGHT, onToggleTheme = {}) }
+    AliguliteTheme(ThemeMode.LIGHT) { HomeScreen(ThemeMode.LIGHT, apiStatus = "API OK · period 437", onToggleTheme = {}) }
 }

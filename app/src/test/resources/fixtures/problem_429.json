@@ -1,0 +1,1 @@
+{"type":"https://api.aligulac.com/problems/rate-limited","title":"Too Many Requests","status":429,"detail":"Bucket exhausted for anonymous tier.","retry_after":30,"request_id":"synthetic-fixture"}

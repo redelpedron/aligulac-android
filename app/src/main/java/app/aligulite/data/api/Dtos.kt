@@ -1,0 +1,215 @@
+package app.aligulite.data.api
+
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+
+// Wire models for the Aligulac NG API (openapi.json 1.0.0). Fields the spec marks optional, or
+// that only appear with ?expand=, have defaults so a missing key never fails a whole page.
+
+@OptIn(ExperimentalSerializationApi::class)
+internal val AligulacJson = Json {
+    ignoreUnknownKeys = true
+    explicitNulls = false
+    coerceInputValues = true
+}
+
+@Serializable
+data class PageMeta(
+    val limit: Int = 0,
+    val offset: Int = 0,
+    val total: Int? = null,
+    // next/prev are server paths (/aligulac/api/v1/...) that don't resolve against the public
+    // base URL, so the client builds its own offsets instead of following them.
+    val next: String? = null,
+    val prev: String? = null,
+)
+
+@Serializable
+data class Page<T>(
+    val data: List<T>,
+    val page: PageMeta,
+)
+
+@Serializable
+data class PlayerLiteDto(
+    val id: Int,
+    val tag: String,
+    val race: String,
+    val country: String? = null,
+)
+
+@Serializable
+data class PlayerRefDto(
+    val id: Int,
+    val tag: String,
+    val race: String = "",
+)
+
+@Serializable
+data class EventRefDto(
+    val id: Int,
+    val fullname: String,
+)
+
+@Serializable
+data class TeamRefDto(
+    val id: Int,
+    val name: String = "",
+    val shortname: String? = null,
+)
+
+/** Raw rating values; see [app.aligulite.domain.RatingScale] for the numbers Aligulac displays. */
+@Serializable
+data class RatingDto(
+    val period: Int,
+    val rating: Double,
+    @SerialName("rating_vp") val ratingVsP: Double = 0.0,
+    @SerialName("rating_vt") val ratingVsT: Double = 0.0,
+    @SerialName("rating_vz") val ratingVsZ: Double = 0.0,
+    val dev: Double,
+    @SerialName("dev_vp") val devVsP: Double? = null,
+    @SerialName("dev_vt") val devVsT: Double? = null,
+    @SerialName("dev_vz") val devVsZ: Double? = null,
+    val decay: Int = 0,
+    @SerialName("tot_vp") val totalVsP: Double? = null,
+    @SerialName("tot_vt") val totalVsT: Double? = null,
+    @SerialName("tot_vz") val totalVsZ: Double? = null,
+)
+
+/** Rating snapshot attached to a match side; null when that side was unrated. */
+@Serializable
+data class MatchRatingDto(
+    val id: Long,
+    val rating: Double,
+    @SerialName("rating_vp") val ratingVsP: Double = 0.0,
+    @SerialName("rating_vt") val ratingVsT: Double = 0.0,
+    @SerialName("rating_vz") val ratingVsZ: Double = 0.0,
+    val dev: Double,
+)
+
+@Serializable
+data class PlayerDto(
+    val id: Int,
+    val tag: String,
+    val race: String,
+    val country: String? = null,
+    val name: String? = null,
+    val aliases: List<String> = emptyList(),
+    @SerialName("current_rating") val currentRating: RatingDto? = null,
+    @SerialName("total_earnings") val totalEarnings: Long? = null,
+)
+
+@Serializable
+data class MatchDto(
+    val id: Long,
+    val date: String,
+    val period: Int,
+    val pla: PlayerLiteDto,
+    val plb: PlayerLiteDto,
+    val sca: Int,
+    val scb: Int,
+    /** Race each side played in this match (may differ from the player's listed race). */
+    val rca: String,
+    val rcb: String,
+    val bestof: Int? = null,
+    val offline: Boolean = false,
+    val game: String? = null,
+    val treated: Boolean = true,
+    val eventobj: EventRefDto? = null,
+    val rta: MatchRatingDto? = null,
+    val rtb: MatchRatingDto? = null,
+)
+
+@Serializable
+data class PeriodDto(
+    val id: Int,
+    val start: String? = null,
+    val end: String? = null,
+    val computed: Boolean = true,
+    @SerialName("needs_recompute") val needsRecompute: Boolean = false,
+    @SerialName("num_games") val numGames: Int? = null,
+    @SerialName("dom_p") val dominanceP: Double? = null,
+    @SerialName("dom_t") val dominanceT: Double? = null,
+    @SerialName("dom_z") val dominanceZ: Double? = null,
+)
+
+@Serializable
+data class RankingRowDto(
+    val rank: Int,
+    val player: PlayerLiteDto,
+    val rating: RatingDto,
+    val position: Int? = null,
+    @SerialName("position_delta") val positionDelta: Int? = null,
+    @SerialName("rating_diff") val ratingDiff: Double? = null,
+)
+
+@Serializable
+data class RankingsPageDto(
+    val data: List<RankingRowDto>,
+    val page: PageMeta,
+    /** Shape not specified in the API spec; kept raw until a sample pins it down. */
+    val period: JsonObject? = null,
+)
+
+@Serializable
+data class SearchPlayerDto(
+    val id: Int,
+    val tag: String,
+    val race: String,
+    val country: String? = null,
+    val name: String? = null,
+    val aliases: List<String> = emptyList(),
+    val teams: List<TeamRefDto> = emptyList(),
+)
+
+/** /search is not wrapped in the {data, page} envelope. */
+@Serializable
+data class SearchResultDto(
+    val query: String = "",
+    val players: List<SearchPlayerDto> = emptyList(),
+    val teams: List<TeamRefDto> = emptyList(),
+    val events: List<EventRefDto> = emptyList(),
+)
+
+@Serializable
+data class PredictionOutcomeDto(
+    val prob: Double,
+    val sca: Int,
+    val scb: Int,
+)
+
+@Serializable
+data class MatchPredictionDto(
+    val players: List<PlayerRefDto>,
+    val proba: Double,
+    val probb: Double,
+    val bo: List<Int> = emptyList(),
+    val format: String? = null,
+    val outcomes: List<PredictionOutcomeDto> = emptyList(),
+    val rta: Double? = null,
+    val rtb: Double? = null,
+    val scores: List<Int> = emptyList(),
+)
+
+/** RFC 7807 problem body. */
+@Serializable
+data class ProblemDto(
+    val type: String? = null,
+    val title: String? = null,
+    val status: Int? = null,
+    val detail: String? = null,
+    @SerialName("retry_after") val retryAfter: Int? = null,
+    @SerialName("request_id") val requestId: String? = null,
+)
+
+enum class PlayerExpand(val wire: String) {
+    CURRENT_RATING("current_rating"),
+    CURRENT_TEAMS("current_teams"),
+    PAST_TEAMS("past_teams"),
+    ALIASES("aliases"),
+    TOTAL_EARNINGS("total_earnings"),
+    FORM("form"),
+}
