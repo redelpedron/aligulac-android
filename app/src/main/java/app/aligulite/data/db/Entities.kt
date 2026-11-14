@@ -112,6 +112,51 @@ data class MatchEntity(
     val fetchedAt: Long,
 )
 
+/** One row of a team rankings list; [sortKey] is the server sort it was fetched with. */
+@Entity(tableName = "team_ranking_entry", primaryKeys = ["sortKey", "listIndex"])
+data class TeamRankingEntryEntity(
+    val sortKey: String,
+    /** 0-based position in the server's list, inactive teams included. */
+    val listIndex: Int,
+    val teamId: Int,
+    val name: String,
+    val shortName: String?,
+    val active: Boolean,
+    /** Raw mean rating; meaningless when [smallRoster] (the server sends a -10 sentinel). */
+    val meanRating: Double?,
+    val smallRoster: Boolean,
+    val scoreAk: Double?,
+    val scorePl: Double?,
+)
+
+@Entity(tableName = "team")
+data class TeamEntity(
+    @PrimaryKey val id: Int,
+    val name: String,
+    val shortName: String?,
+    val active: Boolean,
+    val meanRating: Double?,
+    val smallRoster: Boolean,
+    val scoreAk: Double?,
+    val scorePl: Double?,
+    val founded: String?,
+    val disbanded: String?,
+    val fetchedAt: Long,
+)
+
+/** A current member of a team; [playing] is false for coaches, managers and other staff. */
+@Entity(tableName = "team_member", primaryKeys = ["teamId", "playerId"], indices = [Index("playerId")])
+data class TeamMemberEntity(
+    val teamId: Int,
+    val playerId: Int,
+    val tag: String,
+    val race: String,
+    val country: String?,
+    val name: String?,
+    val playing: Boolean,
+    val since: String?,
+)
+
 /** Whole responses kept as JSON, for endpoints without a relational shape (search, predictions). */
 @Entity(tableName = "response_cache")
 data class ResponseCacheEntity(

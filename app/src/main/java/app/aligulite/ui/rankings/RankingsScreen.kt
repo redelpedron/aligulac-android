@@ -58,6 +58,7 @@ fun RankingsScreen(
     onToggleTheme: () -> Unit,
     onOpenPlayer: (Int) -> Unit,
     onOpenAbout: () -> Unit,
+    bottomBar: @Composable () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -80,7 +81,7 @@ fun RankingsScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("Rankings")
+                        Text("Players")
                         state.period?.let {
                             Text(
                                 text = "Period ${it.id} · ${it.startDate} – ${it.endDate}",
@@ -98,6 +99,7 @@ fun RankingsScreen(
                 },
             )
         },
+        bottomBar = bottomBar,
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         PullToRefreshBox(

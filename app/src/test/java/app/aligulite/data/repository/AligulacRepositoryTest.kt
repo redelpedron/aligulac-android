@@ -17,6 +17,11 @@ import app.aligulite.data.api.RankingsPageDto
 import app.aligulite.data.api.RatingDto
 import app.aligulite.data.api.SearchPlayerDto
 import app.aligulite.data.api.SearchResultDto
+import app.aligulite.data.api.TeamDetailDto
+import app.aligulite.data.api.TeamDto
+import app.aligulite.data.api.TeamMemberDto
+import app.aligulite.data.api.TeamMemberPlayerDto
+import app.aligulite.data.api.TeamSort
 import app.aligulite.data.cache.CachePolicy
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
@@ -44,6 +49,10 @@ class AligulacRepositoryTest {
         val rankingsCalls = AtomicInteger()
         val searchCalls = AtomicInteger()
         val predictionCalls = AtomicInteger()
+        val teamsCalls = AtomicInteger()
+        val teamCalls = AtomicInteger()
+        var teamsTotal = 60
+        var roster = listOf(485, 5414)
 
         private fun period() = PeriodDto(id = 437, start = "2026-11-12", end = "2026-11-25", numGames = numGames)
 
@@ -97,6 +106,31 @@ class AligulacRepositoryTest {
             searchCalls.incrementAndGet()
             if (failSearch) throw AligulacApiException.RateLimited(30)
             return SearchResultDto(query = query, players = listOf(SearchPlayerDto(485, "Serral", "Z", "FI")))
+        }
+
+        override suspend fun teams(sort: TeamSort, limit: Int, offset: Int): Page<TeamDto> {
+            teamsCalls.incrementAndGet()
+            val rows = (offset until minOf(offset + limit, teamsTotal)).map { i ->
+                TeamDto(id = 500 + i, name = "Team $i", active = i % 10 != 9, scoreak = 2.0 - i * 0.01)
+            }
+            return Page(rows, PageMeta(limit, offset, teamsTotal))
+        }
+
+        override suspend fun team(id: Int): TeamDetailDto {
+            teamCalls.incrementAndGet()
+            return TeamDetailDto(
+                id = id,
+                name = "BASILISK",
+                shortname = "BSLSK",
+                meanrating = -10.0,
+                smallRoster = true,
+                currentPlayers = roster.map {
+                    TeamMemberDto(TeamMemberPlayerDto(id = it, tag = "p$it", race = "Z", country = "FI"))
+                },
+                currentNonPlayers = listOf(
+                    TeamMemberDto(TeamMemberPlayerDto(id = 635, tag = "RotterdaM", race = "P"), playing = false),
+                ),
+            )
         }
 
         override suspend fun predictMatch(playerA: Int, playerB: Int, bestOf: Int): MatchPredictionDto {
@@ -248,5 +282,37 @@ class AligulacRepositoryTest {
         source.numGames = 90
         repo.predictMatch(49, 485, 7)
         assertEquals(2, source.predictionCalls.get())
+    }
+
+    @Test
+    fun teamRankingsPageAndCache() = runBlocking {
+        assertEquals(RefreshResult.Updated, repo.refreshTeamRankings(TeamSort.ALL_KILL))
+        assertEquals(50, dao.teamRankingRows("ALL_KILL").size)
+
+        now += 10 * CachePolicy.MINUTE
+        assertEquals(RefreshResult.Fresh, repo.refreshTeamRankings(TeamSort.ALL_KILL))
+        assertEquals(RefreshResult.Updated, repo.refreshTeamRankings(TeamSort.ALL_KILL, page = 1))
+        assertEquals(60, dao.teamRankingRows("ALL_KILL").size) // inactive teams kept so offsets line up
+        assertEquals(2, source.teamsCalls.get())
+
+        // Each sort is its own list.
+        repo.refreshTeamRankings(TeamSort.RATING)
+        assertEquals(3, source.teamsCalls.get())
+        assertEquals(60, dao.teamRankingRows("ALL_KILL").size)
+    }
+
+    @Test
+    fun teamRosterIsReplacedNotMerged() = runBlocking {
+        repo.refreshTeam(505)
+        assertEquals(setOf(485, 5414, 635), dao.members(505).map { it.playerId }.toSet())
+        assertEquals(false, dao.members(505).single { it.playerId == 635 }.playing)
+        assertEquals("RotterdaM", dao.players[635]?.tag)
+
+        source.roster = listOf(485) // Reynor left
+        now += 13 * CachePolicy.HOUR
+        repo.refreshTeam(505)
+
+        assertEquals(setOf(485, 635), dao.members(505).map { it.playerId }.toSet())
+        assertEquals(2, source.teamCalls.get())
     }
 }

@@ -44,4 +44,8 @@ object CachePolicies {
     val PLAYER_MATCHES = CachePolicy(maxAgeMillis = 6 * CachePolicy.HOUR, generationBound = true)
     val SEARCH = CachePolicy(maxAgeMillis = CachePolicy.DAY, generationBound = false)
     val PREDICTION = CachePolicy(maxAgeMillis = 6 * CachePolicy.HOUR, generationBound = true)
+    /** Team scores are recomputed with the ratings. */
+    val TEAM_RANKINGS = CachePolicy(maxAgeMillis = CachePolicy.DAY, generationBound = true)
+    /** Rosters change with transfers, not with ratings. */
+    val TEAM = CachePolicy(maxAgeMillis = 12 * CachePolicy.HOUR, generationBound = false)
 }

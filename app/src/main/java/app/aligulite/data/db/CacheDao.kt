@@ -129,6 +129,71 @@ abstract class CacheDao {
         upsertEntry(entry)
     }
 
+    // --- Teams ---
+
+    @Query("SELECT * FROM team_ranking_entry WHERE sortKey = :sortKey ORDER BY listIndex")
+    abstract fun observeTeamRankings(sortKey: String): Flow<List<TeamRankingEntryEntity>>
+
+    @Query("DELETE FROM team_ranking_entry WHERE sortKey = :sortKey")
+    abstract suspend fun deleteTeamRankings(sortKey: String)
+
+    @Query("DELETE FROM team_ranking_entry WHERE sortKey = :sortKey AND listIndex >= :from AND listIndex < :to")
+    abstract suspend fun deleteTeamRankingRange(sortKey: String, from: Int, to: Int)
+
+    @Upsert
+    abstract suspend fun upsertTeamRankings(rows: List<TeamRankingEntryEntity>)
+
+    /** Same contract as [replaceRankingPage], for team lists. */
+    @Transaction
+    open suspend fun replaceTeamRankingPage(
+        sortKey: String,
+        from: Int,
+        to: Int,
+        rows: List<TeamRankingEntryEntity>,
+        entry: CacheEntryEntity,
+        entryPrefix: String,
+        discardOtherPages: Boolean,
+    ) {
+        if (discardOtherPages) {
+            deleteTeamRankings(sortKey)
+            deleteEntriesWithPrefix(entryPrefix)
+        } else {
+            deleteTeamRankingRange(sortKey, from, to)
+        }
+        upsertTeamRankings(rows)
+        upsertEntry(entry)
+    }
+
+    @Query("SELECT * FROM team WHERE id = :id")
+    abstract fun observeTeam(id: Int): Flow<TeamEntity?>
+
+    @Query("SELECT * FROM team_member WHERE teamId = :teamId ORDER BY playing DESC, tag COLLATE NOCASE")
+    abstract fun observeTeamMembers(teamId: Int): Flow<List<TeamMemberEntity>>
+
+    @Upsert
+    abstract suspend fun upsertTeam(team: TeamEntity)
+
+    @Query("DELETE FROM team_member WHERE teamId = :teamId")
+    abstract suspend fun deleteTeamMembers(teamId: Int)
+
+    @Upsert
+    abstract suspend fun upsertTeamMembers(members: List<TeamMemberEntity>)
+
+    /** Replaces the team and its whole roster, so departed members disappear. */
+    @Transaction
+    open suspend fun storeTeam(
+        team: TeamEntity,
+        members: List<TeamMemberEntity>,
+        players: List<PlayerEntity>,
+        entry: CacheEntryEntity,
+    ) {
+        upsertTeam(team)
+        deleteTeamMembers(team.id)
+        upsertTeamMembers(members)
+        upsertPlayerIdentities(players)
+        upsertEntry(entry)
+    }
+
     // --- Whole responses ---
 
     @Query("SELECT * FROM response_cache WHERE cacheKey = :cacheKey")

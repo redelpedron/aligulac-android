@@ -6,6 +6,7 @@ import app.aligulite.data.api.AligulacJson
 import app.aligulite.data.api.AligulacSource
 import app.aligulite.data.api.MatchPredictionDto
 import app.aligulite.data.api.SearchResultDto
+import app.aligulite.data.api.TeamSort
 import app.aligulite.data.cache.CachePolicies
 import app.aligulite.data.cache.CachePolicy
 import app.aligulite.data.cache.SingleFlight
@@ -16,6 +17,9 @@ import app.aligulite.data.db.PeriodEntity
 import app.aligulite.data.db.PlayerEntity
 import app.aligulite.data.db.RankingEntryEntity
 import app.aligulite.data.db.ResponseCacheEntity
+import app.aligulite.data.db.TeamEntity
+import app.aligulite.data.db.TeamMemberEntity
+import app.aligulite.data.db.TeamRankingEntryEntity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.KSerializer
@@ -68,6 +72,14 @@ class AligulacRepository(
 
     /** Bookkeeping of the first match page, including the player's total match count. */
     fun observePlayerMatchesInfo(id: Int): Flow<CacheEntryEntity?> = dao.observeEntry(playerMatchesKey(id, 0))
+
+    fun observeTeamRankings(sort: TeamSort): Flow<List<TeamRankingEntryEntity>> = dao.observeTeamRankings(sort.name)
+
+    fun observeTeamRankingsInfo(sort: TeamSort): Flow<CacheEntryEntity?> = dao.observeEntry(teamRankingsKey(sort, 0))
+
+    fun observeTeam(id: Int): Flow<TeamEntity?> = dao.observeTeam(id)
+
+    fun observeTeamMembers(id: Int): Flow<List<TeamMemberEntity>> = dao.observeTeamMembers(id)
 
     // --- Refreshing ---
 
@@ -160,6 +172,56 @@ class AligulacRepository(
         }
     }
 
+    /**
+     * One page of the team list in [sort] order. Inactive teams are stored too (the server has no
+     * active-only filter we can rely on), so page offsets stay aligned; screens hide them.
+     */
+    suspend fun refreshTeamRankings(sort: TeamSort, page: Int = 0, force: Boolean = false): RefreshResult {
+        require(page >= 0) { "page must be >= 0" }
+        val key = teamRankingsKey(sort, page)
+        return flights.run(key) {
+            val generation = currentGeneration()
+            val entry = dao.entry(key)
+            if (!CachePolicies.TEAM_RANKINGS.isStale(entry, generation, force)) return@run RefreshResult.Fresh
+
+            attempt(hasCachedData = entry != null) {
+                val offset = page * AligulacApi.DEFAULT_PAGE_SIZE
+                val dto = source.teams(sort, limit = AligulacApi.DEFAULT_PAGE_SIZE, offset = offset)
+                val firstPage = if (page == 0) entry else dao.entry(teamRankingsKey(sort, 0))
+                dao.replaceTeamRankingPage(
+                    sortKey = sort.name,
+                    from = offset,
+                    to = offset + AligulacApi.DEFAULT_PAGE_SIZE,
+                    rows = dto.data.mapIndexed { i, team -> team.toRankingEntity(sort.name, offset + i) },
+                    entry = CacheEntryEntity(key, now(), generation, dto.page.total),
+                    entryPrefix = teamRankingsPrefix(sort),
+                    discardOtherPages = firstPage?.generation != generation,
+                )
+            }
+        }
+    }
+
+    /** Team detail with its current roster. */
+    suspend fun refreshTeam(id: Int, force: Boolean = false): RefreshResult {
+        val key = "team|$id"
+        return flights.run(key) {
+            val entry = dao.entry(key)
+            if (!CachePolicies.TEAM.isStale(entry, currentGeneration = null, force)) return@run RefreshResult.Fresh
+
+            attempt(hasCachedData = entry != null) {
+                val dto = source.team(id)
+                val time = now()
+                val members = dto.currentPlayers + dto.currentNonPlayers
+                dao.storeTeam(
+                    team = dto.toEntity(time),
+                    members = members.map { it.toEntity(id) }.distinctBy { it.playerId },
+                    players = members.map { it.toIdentityEntity() }.distinctBy { it.id },
+                    entry = CacheEntryEntity(key, time, null, null),
+                )
+            }
+        }
+    }
+
     // --- Whole-response lookups ---
 
     /** Cached for a day per normalised query. Falls back to a stale result when offline. */
@@ -238,5 +300,9 @@ class AligulacRepository(
         fun rankingsKey(filter: RankingFilter, page: Int) = rankingsPrefix(filter) + page
 
         fun playerMatchesKey(id: Int, page: Int) = "player-matches|$id|$page"
+
+        fun teamRankingsPrefix(sort: TeamSort) = "teams|${sort.name}|"
+
+        fun teamRankingsKey(sort: TeamSort, page: Int) = teamRankingsPrefix(sort) + page
     }
 }

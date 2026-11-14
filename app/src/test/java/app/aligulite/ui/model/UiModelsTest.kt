@@ -4,6 +4,7 @@ import app.aligulite.data.api.AligulacApiException
 import app.aligulite.data.db.MatchEntity
 import app.aligulite.data.db.PlayerEntity
 import app.aligulite.data.db.RankingEntryEntity
+import app.aligulite.data.db.TeamRankingEntryEntity
 import app.aligulite.data.repository.RefreshResult
 import app.aligulite.domain.Display
 import org.junit.Assert.assertEquals
@@ -110,5 +111,25 @@ class UiModelsTest {
         assertEquals("−4", Display.signed(-4))
         assertEquals("±0", Display.signed(0))
         assertEquals("Race switcher", Display.raceName("S"))
+    }
+
+    @Test
+    fun teamRowsHideInactiveAndRespectSmallRosterSentinel() {
+        fun entry(i: Int, active: Boolean, rating: Double?, small: Boolean) = TeamRankingEntryEntity(
+            sortKey = "ALL_KILL", listIndex = i, teamId = 100 + i, name = "Team $i", shortName = "T$i",
+            active = active, meanRating = rating, smallRoster = small, scoreAk = 1.234, scorePl = null,
+        )
+        val rows = listOf(
+            entry(0, active = true, rating = 1.5, small = false),
+            entry(1, active = false, rating = 1.4, small = false),
+            entry(2, active = true, rating = -10.0, small = true),
+        ).toTeamRows()
+
+        assertEquals(listOf(1, 2), rows.map { it.rank })
+        assertEquals(listOf(100, 102), rows.map { it.teamId })
+        assertEquals(2500, rows[0].rating)
+        assertNull(rows[1].rating)
+        assertEquals("1.23", rows[0].allKill)
+        assertNull(rows[0].proleague)
     }
 }

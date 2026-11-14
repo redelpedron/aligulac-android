@@ -4,9 +4,13 @@ import app.aligulite.data.api.AligulacApiException
 import app.aligulite.data.db.MatchEntity
 import app.aligulite.data.db.PlayerEntity
 import app.aligulite.data.db.RankingEntryEntity
+import app.aligulite.data.db.TeamEntity
+import app.aligulite.data.db.TeamMemberEntity
+import app.aligulite.data.db.TeamRankingEntryEntity
 import app.aligulite.data.repository.RefreshResult
 import app.aligulite.domain.Display
 import app.aligulite.domain.RatingScale
+import java.util.Locale
 
 // Screen-ready models: everything already scaled and formatted, so composables only lay out.
 
@@ -109,6 +113,82 @@ fun MatchEntity.toUi(playerId: Int): PlayerMatchUi {
         offline = offline,
     )
 }
+
+data class TeamRowUi(
+    /** Position among the active teams shown. */
+    val rank: Int,
+    val teamId: Int,
+    val name: String,
+    val shortName: String?,
+    val allKill: String?,
+    val proleague: String?,
+    /** Display-scale mean rating; null for small rosters (fewer than 5 rated players). */
+    val rating: Int?,
+    val smallRoster: Boolean,
+)
+
+/** Active teams only, ranked 1..n in the server's order. */
+fun List<TeamRankingEntryEntity>.toTeamRows(): List<TeamRowUi> =
+    filter { it.active }.mapIndexed { i, team ->
+        TeamRowUi(
+            rank = i + 1,
+            teamId = team.teamId,
+            name = team.name,
+            shortName = team.shortName?.takeIf { it != team.name },
+            allKill = team.scoreAk?.let(::formatScore),
+            proleague = team.scorePl?.let(::formatScore),
+            rating = teamRating(team.meanRating, team.smallRoster),
+            smallRoster = team.smallRoster,
+        )
+    }
+
+data class TeamHeaderUi(
+    val id: Int,
+    val name: String,
+    val shortName: String?,
+    val allKill: String?,
+    val proleague: String?,
+    val rating: Int?,
+    val smallRoster: Boolean,
+    val founded: String?,
+    val disbanded: String?,
+)
+
+fun TeamEntity.toUi() = TeamHeaderUi(
+    id = id,
+    name = name,
+    shortName = shortName?.takeIf { it != name },
+    allKill = scoreAk?.let(::formatScore),
+    proleague = scorePl?.let(::formatScore),
+    rating = teamRating(meanRating, smallRoster),
+    smallRoster = smallRoster,
+    founded = founded,
+    disbanded = disbanded,
+)
+
+data class TeamMemberUi(
+    val playerId: Int,
+    val tag: String,
+    val race: String,
+    val flag: String?,
+    val name: String?,
+    val playing: Boolean,
+)
+
+fun TeamMemberEntity.toUi() = TeamMemberUi(
+    playerId = playerId,
+    tag = tag,
+    race = race,
+    flag = Display.flag(country),
+    name = name,
+    playing = playing,
+)
+
+private fun formatScore(value: Double): String = String.format(Locale.US, "%.2f", value)
+
+/** The server sends -10 for teams with fewer than 5 rated players; that isn't a rating. */
+private fun teamRating(meanRating: Double?, smallRoster: Boolean): Int? =
+    if (smallRoster || meanRating == null || meanRating <= -9.0) null else RatingScale.display(meanRating)
 
 /** One line for a snackbar; null when there's nothing worth telling the user. */
 fun RefreshResult.userMessage(): String? {

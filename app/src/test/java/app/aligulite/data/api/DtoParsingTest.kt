@@ -86,4 +86,28 @@ class DtoParsingTest {
         assertEquals(30, problem.retryAfter)
         assertEquals("Too Many Requests", problem.title)
     }
+
+    @Test
+    fun teamDetailWithRoster() {
+        val team = json.decodeFromString(TeamDetailDto.serializer(), Fixtures.read("team_505.json"))
+
+        assertEquals("BASILISK", team.name)
+        assertEquals("BSLSK", team.shortname)
+        assertTrue(team.smallRoster)
+        assertEquals(-10.0, team.meanrating!!, 0.0)
+        assertEquals(0.9892592592592604, team.scoreak!!, 1e-15)
+        assertEquals(listOf("Reynor", "Serral", "trigger"), team.currentPlayers.map { it.player.tag })
+        assertNull(team.currentPlayers.single { it.player.tag == "trigger" }.player.name)
+        assertFalse(team.currentNonPlayers.single().playing)
+    }
+
+    @Test
+    fun teamListFromSchema() {
+        val page = json.decodeFromString(Page.serializer(TeamDto.serializer()), Fixtures.read("teams_synthetic.json"))
+
+        assertEquals(3, page.data.size)
+        assertFalse(page.data[2].active)
+        assertNull(page.data[2].scoreak)
+        assertNull(page.data[2].shortname)
+    }
 }

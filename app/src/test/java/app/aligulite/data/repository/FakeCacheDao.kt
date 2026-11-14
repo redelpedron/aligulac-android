@@ -7,6 +7,9 @@ import app.aligulite.data.db.PeriodEntity
 import app.aligulite.data.db.PlayerEntity
 import app.aligulite.data.db.RankingEntryEntity
 import app.aligulite.data.db.ResponseCacheEntity
+import app.aligulite.data.db.TeamEntity
+import app.aligulite.data.db.TeamMemberEntity
+import app.aligulite.data.db.TeamRankingEntryEntity
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,6 +26,9 @@ class FakeCacheDao : CacheDao() {
     val rankings = ConcurrentHashMap<Pair<String, Int>, RankingEntryEntity>()
     val matches = ConcurrentHashMap<Long, MatchEntity>()
     val responses = ConcurrentHashMap<String, ResponseCacheEntity>()
+    val teamRankings = ConcurrentHashMap<Pair<String, Int>, TeamRankingEntryEntity>()
+    val teams = ConcurrentHashMap<Int, TeamEntity>()
+    val teamMembers = ConcurrentHashMap<Pair<Int, Int>, TeamMemberEntity>()
 
     private val version = MutableStateFlow(0)
     private fun changed() {
@@ -72,6 +78,34 @@ class FakeCacheDao : CacheDao() {
     }
     override suspend fun upsertMatches(matches: List<MatchEntity>) {
         matches.forEach { this.matches[it.id] = it }
+        changed()
+    }
+
+    fun teamRankingRows(sortKey: String): List<TeamRankingEntryEntity> =
+        teamRankings.values.filter { it.sortKey == sortKey }.sortedBy { it.listIndex }
+
+    fun members(teamId: Int): List<TeamMemberEntity> = teamMembers.values.filter { it.teamId == teamId }
+
+    override fun observeTeamRankings(sortKey: String): Flow<List<TeamRankingEntryEntity>> =
+        version.map { teamRankingRows(sortKey) }
+    override suspend fun deleteTeamRankings(sortKey: String) {
+        teamRankings.keys.removeIf { it.first == sortKey }
+        changed()
+    }
+    override suspend fun deleteTeamRankingRange(sortKey: String, from: Int, to: Int) {
+        teamRankings.keys.removeIf { it.first == sortKey && it.second >= from && it.second < to }
+        changed()
+    }
+    override suspend fun upsertTeamRankings(rows: List<TeamRankingEntryEntity>) {
+        rows.forEach { teamRankings[it.sortKey to it.listIndex] = it }
+        changed()
+    }
+    override fun observeTeam(id: Int): Flow<TeamEntity?> = version.map { teams[id] }
+    override fun observeTeamMembers(teamId: Int): Flow<List<TeamMemberEntity>> = version.map { members(teamId) }
+    override suspend fun upsertTeam(team: TeamEntity) { teams[team.id] = team; changed() }
+    override suspend fun deleteTeamMembers(teamId: Int) { teamMembers.keys.removeIf { it.first == teamId }; changed() }
+    override suspend fun upsertTeamMembers(members: List<TeamMemberEntity>) {
+        members.forEach { teamMembers[it.teamId to it.playerId] = it }
         changed()
     }
 

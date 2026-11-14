@@ -226,6 +226,66 @@ data class ProblemDto(
     @SerialName("request_id") val requestId: String? = null,
 )
 
+/** A team in /teams lists. Score fields are null for teams Aligulac doesn't score. */
+@Serializable
+data class TeamDto(
+    val id: Int,
+    val name: String,
+    val shortname: String? = null,
+    val active: Boolean = true,
+    /** Raw mean rating of the top players; -10 when [smallRoster] (fewer than 5 rated players). */
+    val meanrating: Double? = null,
+    val scoreak: Double? = null,
+    val scorepl: Double? = null,
+    @SerialName("small_roster") val smallRoster: Boolean = false,
+    val founded: String? = null,
+    val disbanded: String? = null,
+)
+
+@Serializable
+data class TeamMemberPlayerDto(
+    val id: Int,
+    val tag: String,
+    val race: String,
+    val country: String? = null,
+    val name: String? = null,
+    @SerialName("display_name") val displayName: String? = null,
+    @SerialName("has_current_rating") val hasCurrentRating: Boolean = false,
+)
+
+@Serializable
+data class TeamMemberDto(
+    val player: TeamMemberPlayerDto,
+    val playing: Boolean = true,
+    val current: Boolean = true,
+    val start: String? = null,
+    val end: String? = null,
+)
+
+/** /teams/{id}; the member lists only appear when requested with ?expand=. */
+@Serializable
+data class TeamDetailDto(
+    val id: Int,
+    val name: String,
+    val shortname: String? = null,
+    val active: Boolean = true,
+    val meanrating: Double? = null,
+    val scoreak: Double? = null,
+    val scorepl: Double? = null,
+    @SerialName("small_roster") val smallRoster: Boolean = false,
+    val founded: String? = null,
+    val disbanded: String? = null,
+    @SerialName("current_players") val currentPlayers: List<TeamMemberDto> = emptyList(),
+    @SerialName("current_nonplayers") val currentNonPlayers: List<TeamMemberDto> = emptyList(),
+)
+
+/** Server-side sort keys for /teams (descending). */
+enum class TeamSort(val wire: String) {
+    ALL_KILL("-ak"),
+    PROLEAGUE("-pl"),
+    RATING("-rt"),
+}
+
 enum class PlayerExpand(val wire: String) {
     CURRENT_RATING("current_rating"),
     CURRENT_TEAMS("current_teams"),

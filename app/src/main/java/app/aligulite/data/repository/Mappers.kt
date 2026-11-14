@@ -5,10 +5,16 @@ import app.aligulite.data.api.PeriodDto
 import app.aligulite.data.api.PlayerDto
 import app.aligulite.data.api.PlayerLiteDto
 import app.aligulite.data.api.RankingRowDto
+import app.aligulite.data.api.TeamDetailDto
+import app.aligulite.data.api.TeamDto
+import app.aligulite.data.api.TeamMemberDto
 import app.aligulite.data.db.MatchEntity
 import app.aligulite.data.db.PeriodEntity
 import app.aligulite.data.db.PlayerEntity
 import app.aligulite.data.db.RankingEntryEntity
+import app.aligulite.data.db.TeamEntity
+import app.aligulite.data.db.TeamMemberEntity
+import app.aligulite.data.db.TeamRankingEntryEntity
 import app.aligulite.domain.RatingScale
 
 /**
@@ -104,3 +110,44 @@ internal fun MatchDto.toEntity(fetchedAt: Long) = MatchEntity(
     rtbVsZ = rtb?.ratingVsZ,
     fetchedAt = fetchedAt,
 )
+
+internal fun TeamDto.toRankingEntity(sortKey: String, listIndex: Int) = TeamRankingEntryEntity(
+    sortKey = sortKey,
+    listIndex = listIndex,
+    teamId = id,
+    name = name,
+    shortName = shortname?.takeIf { it.isNotBlank() },
+    active = active,
+    meanRating = meanrating,
+    smallRoster = smallRoster,
+    scoreAk = scoreak,
+    scorePl = scorepl,
+)
+
+internal fun TeamDetailDto.toEntity(fetchedAt: Long) = TeamEntity(
+    id = id,
+    name = name,
+    shortName = shortname?.takeIf { it.isNotBlank() },
+    active = active,
+    meanRating = meanrating,
+    smallRoster = smallRoster,
+    scoreAk = scoreak,
+    scorePl = scorepl,
+    founded = founded,
+    disbanded = disbanded,
+    fetchedAt = fetchedAt,
+)
+
+internal fun TeamMemberDto.toEntity(teamId: Int) = TeamMemberEntity(
+    teamId = teamId,
+    playerId = player.id,
+    tag = player.tag,
+    race = player.race,
+    country = player.country,
+    name = (player.displayName ?: player.name)?.takeIf { it.isNotBlank() },
+    playing = playing,
+    since = start,
+)
+
+internal fun TeamMemberDto.toIdentityEntity() =
+    PlayerEntity(id = player.id, tag = player.tag, race = player.race, country = player.country)

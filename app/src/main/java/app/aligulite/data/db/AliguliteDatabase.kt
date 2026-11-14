@@ -11,8 +11,12 @@ import androidx.room3.RoomDatabase
         RankingEntryEntity::class,
         MatchEntity::class,
         ResponseCacheEntity::class,
+        TeamRankingEntryEntity::class,
+        TeamEntity::class,
+        TeamMemberEntity::class,
     ],
-    version = 1,
+    // 2: team tables. Bumping the version wipes the cache (destructive migration).
+    version = 2,
     // A disposable cache: schema changes use destructive migration, so no schema history is kept.
     exportSchema = false,
 )

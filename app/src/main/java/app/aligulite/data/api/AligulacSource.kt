@@ -30,4 +30,9 @@ interface AligulacSource {
     suspend fun search(query: String, limit: Int? = null): SearchResultDto
 
     suspend fun predictMatch(playerA: Int, playerB: Int, bestOf: Int): MatchPredictionDto
+
+    suspend fun teams(sort: TeamSort, limit: Int = AligulacApi.DEFAULT_PAGE_SIZE, offset: Int = 0): Page<TeamDto>
+
+    /** Team with its current players and staff. */
+    suspend fun team(id: Int): TeamDetailDto
 }

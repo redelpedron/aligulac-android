@@ -73,6 +73,16 @@ class AligulacApi(
         )
     }
 
+    override suspend fun teams(sort: TeamSort, limit: Int, offset: Int): Page<TeamDto> = get(
+        Page.serializer(TeamDto.serializer()), "teams",
+        "sort" to sort.wire, "limit" to limit, "offset" to offset,
+    )
+
+    override suspend fun team(id: Int): TeamDetailDto = get(
+        TeamDetailDto.serializer(), "teams/$id",
+        "expand" to "current_players,current_nonplayers",
+    )
+
     internal fun url(path: String, query: List<Pair<String, Any?>>): String {
         val params = query
             .filter { it.second != null }
