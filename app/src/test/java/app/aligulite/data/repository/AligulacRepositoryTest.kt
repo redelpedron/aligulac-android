@@ -3,6 +3,8 @@ package app.aligulite.data.repository
 import app.aligulite.data.api.AligulacApiException
 import app.aligulite.data.api.AligulacSource
 import app.aligulite.data.api.EventRefDto
+import app.aligulite.data.api.H2HPlayerDto
+import app.aligulite.data.api.HeadToHeadDto
 import app.aligulite.data.api.MatchDto
 import app.aligulite.data.api.MatchPredictionDto
 import app.aligulite.data.api.Page
@@ -51,6 +53,8 @@ class AligulacRepositoryTest {
         val predictionCalls = AtomicInteger()
         val teamsCalls = AtomicInteger()
         val teamCalls = AtomicInteger()
+        val h2hCalls = AtomicInteger()
+        var failH2h = false
         var teamsTotal = 60
         var roster = listOf(485, 5414)
 
@@ -106,6 +110,17 @@ class AligulacRepositoryTest {
             searchCalls.incrementAndGet()
             if (failSearch) throw AligulacApiException.RateLimited(30)
             return SearchResultDto(query = query, players = listOf(SearchPlayerDto(485, "Serral", "Z", "FI")))
+        }
+
+        override suspend fun headToHead(playerA: Int, playerB: Int, limit: Int, offset: Int): HeadToHeadDto {
+            h2hCalls.incrementAndGet()
+            if (failH2h) throw AligulacApiException.RateLimited(30)
+            return HeadToHeadDto(
+                data = emptyList(),
+                page = PageMeta(limit, offset, 37),
+                playerA = H2HPlayerDto(playerA, "Maru", "T"),
+                playerB = H2HPlayerDto(playerB, "Serral", "Z"),
+            )
         }
 
         override suspend fun teams(sort: TeamSort, limit: Int, offset: Int): Page<TeamDto> {
@@ -314,5 +329,34 @@ class AligulacRepositoryTest {
 
         assertEquals(setOf(485, 635), dao.members(505).map { it.playerId }.toSet())
         assertEquals(2, source.teamCalls.get())
+    }
+
+    @Test
+    fun headToHeadIsCachedAndForceRespectsTheMinimumInterval() = runBlocking {
+        repo.headToHead(49, 485)
+        now += 10 * CachePolicy.MINUTE
+        repo.headToHead(49, 485)
+        assertEquals(1, source.h2hCalls.get())
+
+        repo.headToHead(49, 485, force = true) // 10 min old: forced refresh allowed
+        assertEquals(2, source.h2hCalls.get())
+        repo.headToHead(49, 485, force = true) // just fetched: held off
+        assertEquals(2, source.h2hCalls.get())
+
+        // Each order is its own record (A's perspective).
+        repo.headToHead(485, 49)
+        assertEquals(3, source.h2hCalls.get())
+    }
+
+    @Test
+    fun headToHeadFallsBackToCacheWhenOffline() = runBlocking {
+        repo.headToHead(49, 485)
+        now += 7 * CachePolicy.HOUR
+        source.failH2h = true
+
+        val stale = repo.headToHead(49, 485)
+
+        assertEquals("Maru", stale.playerA.tag)
+        assertEquals(2, source.h2hCalls.get())
     }
 }

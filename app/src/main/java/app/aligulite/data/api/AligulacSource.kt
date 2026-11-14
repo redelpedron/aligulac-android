@@ -31,6 +31,9 @@ interface AligulacSource {
 
     suspend fun predictMatch(playerA: Int, playerB: Int, bestOf: Int): MatchPredictionDto
 
+    /** Matches between [playerA] and [playerB], newest first, with the all-time score line. */
+    suspend fun headToHead(playerA: Int, playerB: Int, limit: Int = AligulacApi.DEFAULT_PAGE_SIZE, offset: Int = 0): HeadToHeadDto
+
     suspend fun teams(sort: TeamSort, limit: Int = AligulacApi.DEFAULT_PAGE_SIZE, offset: Int = 0): Page<TeamDto>
 
     /** Team with its current players and staff. */

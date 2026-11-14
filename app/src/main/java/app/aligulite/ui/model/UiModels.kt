@@ -1,6 +1,9 @@
 package app.aligulite.ui.model
 
 import app.aligulite.data.api.AligulacApiException
+import app.aligulite.data.api.H2HPlayerDto
+import app.aligulite.data.api.HeadToHeadDto
+import app.aligulite.data.api.MatchPredictionDto
 import app.aligulite.data.db.MatchEntity
 import app.aligulite.data.db.PlayerEntity
 import app.aligulite.data.db.RankingEntryEntity
@@ -10,6 +13,7 @@ import app.aligulite.data.db.TeamRankingEntryEntity
 import app.aligulite.data.repository.RefreshResult
 import app.aligulite.domain.Display
 import app.aligulite.domain.RatingScale
+import app.aligulite.data.repository.toEntity
 import java.util.Locale
 
 // Screen-ready models: everything already scaled and formatted, so composables only lay out.
@@ -191,6 +195,64 @@ private fun formatScore(value: Double): String = String.format(Locale.US, "%.2f"
 /** The server sends -10 for teams with fewer than 5 rated players; that isn't a rating. */
 private fun teamRating(meanRating: Double?, smallRoster: Boolean): Int? =
     if (smallRoster || meanRating == null || meanRating <= -9.0) null else RatingScale.display(meanRating)
+
+data class SideUi(
+    val id: Int,
+    val tag: String,
+    val race: String,
+    val flag: String?,
+    val name: String?,
+)
+
+data class HeadToHeadUi(
+    val a: SideUi,
+    val b: SideUi,
+    val matchesA: Int,
+    val matchesB: Int,
+    val gamesA: Int,
+    val gamesB: Int,
+    /** Newest first, seen from [a]'s side. */
+    val matches: List<PlayerMatchUi>,
+    val totalMatches: Int,
+)
+
+private fun H2HPlayerDto.toSide() = SideUi(
+    id = id,
+    tag = tag,
+    race = race,
+    flag = Display.flag(country),
+    name = (displayName ?: name)?.takeIf { it.isNotBlank() },
+)
+
+fun HeadToHeadDto.toUi() = HeadToHeadUi(
+    a = playerA.toSide(),
+    b = playerB.toSide(),
+    matchesA = summary.matchesA,
+    matchesB = summary.matchesB,
+    gamesA = summary.gamesA,
+    gamesB = summary.gamesB,
+    matches = data.map { it.toEntity(fetchedAt = 0).toUi(playerA.id) },
+    totalMatches = page.total ?: data.size,
+)
+
+data class OutcomeUi(val scoreA: Int, val scoreB: Int, val probability: String, val aWins: Boolean)
+
+data class MatchPredictionUi(
+    val bestOf: Int,
+    val probA: Float,
+    val percentA: String,
+    val percentB: String,
+    /** Every possible final score, A's wins first, as Aligulac lists them. */
+    val outcomes: List<OutcomeUi>,
+)
+
+fun MatchPredictionDto.toUi(bestOf: Int) = MatchPredictionUi(
+    bestOf = bestOf,
+    probA = proba.toFloat(),
+    percentA = Display.percent(proba),
+    percentB = Display.percent(probb),
+    outcomes = outcomes.map { OutcomeUi(it.sca, it.scb, Display.percent(it.prob), it.sca > it.scb) },
+)
 
 /** One line for a snackbar; null when there's nothing worth telling the user. */
 fun RefreshResult.userMessage(): String? {

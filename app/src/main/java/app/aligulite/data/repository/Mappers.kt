@@ -79,7 +79,8 @@ internal fun RankingRowDto.toEntity(filterKey: String, listIndex: Int) = Ranking
     ratingDiff = ratingDiff,
 )
 
-internal fun MatchDto.toEntity(fetchedAt: Long) = MatchEntity(
+/** Also used by screens to show matches that arrive outside the match cache (e.g. head-to-head). */
+fun MatchDto.toEntity(fetchedAt: Long) = MatchEntity(
     id = id,
     matchDate = date,
     period = period,

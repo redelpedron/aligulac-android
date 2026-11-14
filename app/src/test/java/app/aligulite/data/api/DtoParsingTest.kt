@@ -110,4 +110,19 @@ class DtoParsingTest {
         assertNull(page.data[2].scoreak)
         assertNull(page.data[2].shortname)
     }
+
+    @Test
+    fun headToHead() {
+        val h2h = json.decodeFromString(HeadToHeadDto.serializer(), Fixtures.read("h2h_49_485.json"))
+
+        assertEquals(37, h2h.page.total)
+        assertEquals(2, h2h.data.size)
+        assertEquals("Maru", h2h.playerA.tag)
+        assertEquals("Cho Seong Ju", h2h.playerA.displayName)
+        assertEquals(485, h2h.playerB.id)
+        assertEquals(9, h2h.summary.matchesA)
+        assertEquals(26, h2h.summary.matchesB)
+        assertEquals(34, h2h.summary.gamesA)
+        assertEquals(72, h2h.summary.gamesB)
+    }
 }

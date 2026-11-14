@@ -6,8 +6,10 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.painterResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -22,6 +24,10 @@ import app.aligulite.AppContainer
 import app.aligulite.R
 import app.aligulite.data.settings.ThemeMode
 import app.aligulite.ui.about.AboutScreen
+import app.aligulite.ui.h2h.HeadToHeadScreen
+import app.aligulite.ui.h2h.HeadToHeadViewModel
+import app.aligulite.ui.picker.PickedPlayer
+import app.aligulite.ui.picker.PlayerPickerScreen
 import app.aligulite.ui.player.PlayerScreen
 import app.aligulite.ui.player.PlayerViewModel
 import app.aligulite.ui.rankings.RankingsScreen
@@ -51,6 +57,13 @@ data class TeamRoute(val id: Int)
 
 @Serializable
 data object AboutRoute
+
+/** Pick a player; the choice goes back to the opening screen as [PickedPlayer.RESULT_KEY]. */
+@Serializable
+data class PickPlayerRoute(val title: String)
+
+@Serializable
+data class HeadToHeadRoute(val playerA: Int, val playerB: Int)
 
 private enum class Tab(val label: String, @DrawableRes val icon: Int, val route: Any) {
     PLAYERS("Players", R.drawable.ic_players, RankingsRoute),
@@ -107,7 +120,41 @@ fun AliguliteApp(container: AppContainer, themeMode: ThemeMode, onToggleTheme: (
         composable<PlayerRoute> { entry ->
             val id = entry.toRoute<PlayerRoute>().id
             val vm = viewModel { PlayerViewModel(id, container.repository, container.favourites) }
+            // An opponent picked for "Compare" comes back through this entry's saved state.
+            val picked by entry.savedStateHandle
+                .getStateFlow<String?>(PickedPlayer.RESULT_KEY, null)
+                .collectAsStateWithLifecycle()
+            LaunchedEffect(picked) {
+                val opponent = PickedPlayer.decode(picked) ?: return@LaunchedEffect
+                entry.savedStateHandle[PickedPlayer.RESULT_KEY] = null
+                if (opponent.id != id) nav.navigate(HeadToHeadRoute(id, opponent.id))
+            }
             PlayerScreen(
+                viewModel = vm,
+                themeMode = themeMode,
+                onToggleTheme = onToggleTheme,
+                onBack = { nav.popBackStack() },
+                onOpenPlayer = { nav.navigate(PlayerRoute(it)) },
+                onCompare = { tag -> nav.navigate(PickPlayerRoute("Compare $tag with…")) },
+            )
+        }
+        composable<PickPlayerRoute> { entry ->
+            val title = entry.toRoute<PickPlayerRoute>().title
+            val vm = viewModel { SearchViewModel(container.repository, container.favourites) }
+            PlayerPickerScreen(
+                title = title,
+                viewModel = vm,
+                onBack = { nav.popBackStack() },
+                onPick = { player ->
+                    nav.previousBackStackEntry?.savedStateHandle?.set(PickedPlayer.RESULT_KEY, player.encode())
+                    nav.popBackStack()
+                },
+            )
+        }
+        composable<HeadToHeadRoute> { entry ->
+            val route = entry.toRoute<HeadToHeadRoute>()
+            val vm = viewModel { HeadToHeadViewModel(route.playerA, route.playerB, container.repository) }
+            HeadToHeadScreen(
                 viewModel = vm,
                 themeMode = themeMode,
                 onToggleTheme = onToggleTheme,

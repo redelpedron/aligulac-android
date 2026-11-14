@@ -1,8 +1,8 @@
 package app.aligulite.data.api
 
 /**
- * search_serral, player_485_matches, periods_latest, rankings_live and team_505 are real API
- * responses captured on 2026-11-14. problem_429 and teams_synthetic are written from the
+ * search_serral, player_485_matches, periods_latest, rankings_live, team_505 and h2h_49_485
+ * are real API responses captured on 2026-11-14. problem_429 and teams_synthetic are written from the
  * OpenAPI schema because no live sample exists yet; replace them when one does.
  */
 internal object Fixtures {

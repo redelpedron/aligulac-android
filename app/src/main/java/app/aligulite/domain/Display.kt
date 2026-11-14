@@ -28,6 +28,9 @@ object Display {
         else -> race
     }
 
+    /** 0.6243 → "62.4%". */
+    fun percent(probability: Double): String = String.format(Locale.US, "%.1f%%", probability * 100)
+
     fun usd(amount: Long): String = "$" + NumberFormat.getIntegerInstance(Locale.US).format(amount)
 
     private const val REGIONAL_INDICATOR_A = 0x1F1E6

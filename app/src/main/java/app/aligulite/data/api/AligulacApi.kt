@@ -73,6 +73,11 @@ class AligulacApi(
         )
     }
 
+    override suspend fun headToHead(playerA: Int, playerB: Int, limit: Int, offset: Int): HeadToHeadDto = get(
+        HeadToHeadDto.serializer(), "players/$playerA/vs/$playerB/matches",
+        "limit" to limit, "offset" to offset,
+    )
+
     override suspend fun teams(sort: TeamSort, limit: Int, offset: Int): Page<TeamDto> = get(
         Page.serializer(TeamDto.serializer()), "teams",
         "sort" to sort.wire, "limit" to limit, "offset" to offset,

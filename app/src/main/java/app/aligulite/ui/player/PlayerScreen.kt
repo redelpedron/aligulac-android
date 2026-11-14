@@ -1,6 +1,5 @@
 package app.aligulite.ui.player
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,7 +35,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.aligulite.R
@@ -44,10 +42,9 @@ import app.aligulite.data.settings.ThemeMode
 import app.aligulite.domain.Display
 import app.aligulite.ui.ThemeToggleButton
 import app.aligulite.ui.components.FavouriteButton
+import app.aligulite.ui.components.PlayerMatchRow
 import app.aligulite.ui.components.RaceBadge
 import app.aligulite.ui.model.PlayerHeaderUi
-import app.aligulite.ui.model.PlayerMatchUi
-import app.aligulite.ui.theme.AliguliteTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -57,6 +54,7 @@ fun PlayerScreen(
     onToggleTheme: () -> Unit,
     onBack: () -> Unit,
     onOpenPlayer: (Int) -> Unit,
+    onCompare: (tag: String) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -84,6 +82,9 @@ fun PlayerScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = { state.player?.let { onCompare(it.tag) } }, enabled = state.player != null) {
+                        Icon(painterResource(R.drawable.ic_compare), contentDescription = "Head to head")
+                    }
                     FavouriteButton(
                         isFavourite = state.isFavourite,
                         enabled = state.player != null,
@@ -118,7 +119,7 @@ fun PlayerScreen(
                     )
                 }
                 items(state.matches, key = { it.matchId }) { match ->
-                    MatchRow(match = match, onClick = { onOpenPlayer(match.opponentId) })
+                    PlayerMatchRow(match = match, onClick = { onOpenPlayer(match.opponentId) })
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
                 if (state.loadingMore) {
@@ -183,56 +184,6 @@ private fun PlayerHeader(player: PlayerHeaderUi) {
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun MatchRow(match: PlayerMatchUi, onClick: () -> Unit) {
-    val extras = AliguliteTheme.extras
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = "${match.ownScore}–${match.opponentScore}",
-            style = MaterialTheme.typography.titleMedium,
-            color = if (match.won) extras.win else extras.loss,
-            modifier = Modifier.width(48.dp),
-        )
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("vs ", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                RaceBadge(match.opponentRace, width = 16.dp)
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    text = listOfNotNull(match.opponentFlag, match.opponentTag).joinToString(" "),
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            match.event?.let {
-                Text(
-                    text = it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        Spacer(Modifier.width(8.dp))
-        Column(horizontalAlignment = Alignment.End) {
-            Text(match.date, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(
-                text = if (match.offline) "Offline" else "Online",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }

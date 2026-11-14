@@ -1,6 +1,11 @@
 package app.aligulite.ui.model
 
 import app.aligulite.data.api.AligulacApiException
+import app.aligulite.data.api.AligulacJson
+import app.aligulite.data.api.HeadToHeadDto
+import app.aligulite.data.api.MatchPredictionDto
+import app.aligulite.data.api.PlayerRefDto
+import app.aligulite.data.api.PredictionOutcomeDto
 import app.aligulite.data.db.MatchEntity
 import app.aligulite.data.db.PlayerEntity
 import app.aligulite.data.db.RankingEntryEntity
@@ -131,5 +136,37 @@ class UiModelsTest {
         assertNull(rows[1].rating)
         assertEquals("1.23", rows[0].allKill)
         assertNull(rows[0].proleague)
+    }
+
+    @Test
+    fun headToHeadSeenFromPlayerA() {
+        val raw = requireNotNull(javaClass.getResource("/fixtures/h2h_49_485.json")).readText()
+        val ui = AligulacJson.decodeFromString(HeadToHeadDto.serializer(), raw).toUi()
+
+        assertEquals("Maru", ui.a.tag)
+        assertEquals("Cho Seong Ju", ui.a.name)
+        assertEquals(9 to 26, ui.matchesA to ui.matchesB)
+        assertEquals(37, ui.totalMatches)
+        val first = ui.matches.first()
+        assertEquals(0, first.ownScore) // Maru lost 0-1
+        assertFalse(first.won)
+        assertEquals("Serral", first.opponentTag)
+    }
+
+    @Test
+    fun matchPredictionPercentages() {
+        val ui = MatchPredictionDto(
+            players = listOf(PlayerRefDto(49, "Maru"), PlayerRefDto(485, "Serral")),
+            proba = 0.3124,
+            probb = 0.6876,
+            outcomes = listOf(PredictionOutcomeDto(0.2, 2, 0), PredictionOutcomeDto(0.35, 0, 2)),
+        ).toUi(bestOf = 3)
+
+        assertEquals("31.2%", ui.percentA)
+        assertEquals("68.8%", ui.percentB)
+        assertEquals(0.3124f, ui.probA, 1e-6f)
+        assertTrue(ui.outcomes[0].aWins)
+        assertFalse(ui.outcomes[1].aWins)
+        assertEquals("35.0%", ui.outcomes[1].probability)
     }
 }

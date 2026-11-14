@@ -4,6 +4,7 @@ import app.aligulite.data.api.AligulacApi
 import app.aligulite.data.api.AligulacApiException
 import app.aligulite.data.api.AligulacJson
 import app.aligulite.data.api.AligulacSource
+import app.aligulite.data.api.HeadToHeadDto
 import app.aligulite.data.api.MatchPredictionDto
 import app.aligulite.data.api.SearchResultDto
 import app.aligulite.data.api.TeamSort
@@ -248,6 +249,20 @@ class AligulacRepository(
         }
     }
 
+    /**
+     * Head-to-head record and the 50 most recent meetings, cached like a player's match list.
+     * Throws [AligulacApiException] only when nothing is cached to fall back on.
+     */
+    suspend fun headToHead(playerA: Int, playerB: Int, force: Boolean = false): HeadToHeadDto {
+        val key = "h2h|$playerA|$playerB"
+        return flights.run(key) {
+            val generation = currentGeneration()
+            cachedResponse(key, CachePolicies.PLAYER_MATCHES, HeadToHeadDto.serializer(), generation, force) {
+                source.headToHead(playerA, playerB, limit = AligulacApi.DEFAULT_PAGE_SIZE, offset = 0)
+            }
+        }
+    }
+
     // --- Internals ---
 
     private fun now(): Long = clock()
@@ -274,12 +289,13 @@ class AligulacRepository(
         policy: CachePolicy,
         serializer: KSerializer<T>,
         generation: String?,
+        force: Boolean = false,
         fetch: suspend () -> T,
     ): T {
         val cached = dao.response(key)
         val cachedValue = cached?.let { runCatching { json.decodeFromString(serializer, it.json) }.getOrNull() }
         if (cachedValue != null &&
-            !policy.needsRefresh(cached.fetchedAt, cached.generation, now(), generation)
+            !policy.needsRefresh(cached.fetchedAt, cached.generation, now(), generation, force)
         ) {
             return cachedValue
         }

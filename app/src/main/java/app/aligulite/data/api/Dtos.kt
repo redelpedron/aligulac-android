@@ -226,6 +226,35 @@ data class ProblemDto(
     @SerialName("request_id") val requestId: String? = null,
 )
 
+/** Player as embedded in head-to-head responses. */
+@Serializable
+data class H2HPlayerDto(
+    val id: Int,
+    val tag: String,
+    val race: String,
+    val country: String? = null,
+    val name: String? = null,
+    @SerialName("display_name") val displayName: String? = null,
+)
+
+@Serializable
+data class H2HSummaryDto(
+    @SerialName("matches_a") val matchesA: Int = 0,
+    @SerialName("matches_b") val matchesB: Int = 0,
+    @SerialName("games_a") val gamesA: Int = 0,
+    @SerialName("games_b") val gamesB: Int = 0,
+)
+
+/** /players/{a}/vs/{b}/matches: the match page plus both players and the overall score line. */
+@Serializable
+data class HeadToHeadDto(
+    val data: List<MatchDto>,
+    val page: PageMeta,
+    @SerialName("player_a") val playerA: H2HPlayerDto,
+    @SerialName("player_b") val playerB: H2HPlayerDto,
+    val summary: H2HSummaryDto = H2HSummaryDto(),
+)
+
 /** A team in /teams lists. Score fields are null for teams Aligulac doesn't score. */
 @Serializable
 data class TeamDto(
