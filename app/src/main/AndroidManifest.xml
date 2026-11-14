@@ -3,6 +3,7 @@
 
     <!-- allowBackup is off: the cache is rebuilt from the API, so restoring it is pointless. -->
     <application
+        android:name=".AliguliteApplication"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
