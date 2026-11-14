@@ -6,7 +6,8 @@ local.properties
 *.iml
 .DS_Store
 captures/
-# Signing material never goes in the repo.
+# Signing material stays out of the repo, except the deliberately committed release key.
 *.jks
 *.keystore
+!app/release.jks
 *.patch

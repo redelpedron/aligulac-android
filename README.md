@@ -4,38 +4,19 @@ Private Android client for [Aligulac](https://github.com/stego-research/aligulac
 using the Aligulac NG API (`https://api.aligulac.com/v1/`).
 Android 17 (API 37) only. Built exclusively by GitHub Actions.
 
-## One-time setup
+## Signing and keys
 
-### 1. Signing key
+No setup is needed: the release keystore (`app/release.jks`) and its password, plus the API
+keys, are hardcoded in `app/build.gradle.kts` for now. Every CI build is signed with that same
+key, so each new APK installs over the previous one.
 
-Every APK must be signed with the same key, or a new build will not install over the old one
-(and uninstalling wipes the local cache). Generate it once and keep a backup somewhere safe:
-
-```sh
-keytool -genkeypair -v \
-  -keystore aligulite.jks -storetype PKCS12 \
-  -alias aligulite -keyalg RSA -keysize 4096 -validity 36500
-base64 -w0 aligulite.jks > aligulite.jks.b64   # macOS: base64 -i aligulite.jks -o aligulite.jks.b64
-```
-
-PKCS12 keystores use one password for both store and key; enter the same value for both secrets below.
-
-### 2. Repository secrets
-
-Settings → Secrets and variables → Actions → New repository secret:
-
-| Secret | Value |
-|---|---|
-| `KEYSTORE_BASE64` | Contents of `aligulite.jks.b64` |
-| `KEYSTORE_PASSWORD` | Keystore password |
-| `KEY_ALIAS` | `aligulite` |
-| `KEY_PASSWORD` | Same as the keystore password |
-
-The workflow stops with a clear error if any of them is missing.
-
-Optional: `ALIGULAC_TOKEN`, an Aligulac NG `alg:` bearer token for higher rate limits.
-Public reads are anonymous, so the app works without it. Legacy 20-character API keys
-do not work on the NG API.
+- Keep a copy of `app/release.jks`. If it is lost, the next build won't install over the
+  installed app; you'd have to uninstall first, which also clears the local cache.
+- Anyone with access to this repo can sign APKs as this app. Before sharing the repo, move
+  the keystore and passwords to GitHub Actions secrets.
+- `ALIGULAC_TOKEN` is empty: the Aligulac NG API needs no key for reads. The legacy
+  20-character key is kept as `ALIGULAC_LEGACY_API_KEY` but not sent, because the NG API
+  only accepts `alg:` bearer tokens.
 
 ## Getting an APK
 

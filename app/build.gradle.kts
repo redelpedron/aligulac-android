@@ -6,11 +6,17 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-// Everything secret or CI-specific comes from the environment (GitHub Actions secrets),
-// never from files in the repo.
-// Optional `alg:` bearer token for higher rate limits; anonymous reads work without it.
-val apiToken: String = providers.environmentVariable("ALIGULAC_TOKEN").getOrElse("")
-val keystorePath: String? = providers.environmentVariable("KEYSTORE_PATH").orNull
+// Secrets are hardcoded on purpose for now (private repo, single user). Anyone with access to
+// the repo can sign APKs as this app; move these back to CI secrets before sharing it.
+val releaseKeystorePassword = "UFExP3neUUNb3boICa2SI0LO"
+val releaseKeyAlias = "aligulite"
+
+// Aligulac NG bearer token (`alg:...`) for higher rate limits. None issued yet; reads are anonymous.
+val aligulacToken = ""
+
+// Legacy Aligulac API key. Kept for reference only: the NG API does not accept it, and sending
+// it as a bearer token would get public reads rejected.
+val aligulacLegacyApiKey = "0ovLW3I9JlqiMt4aae94"
 
 android {
     namespace = "app.aligulite"
@@ -25,17 +31,16 @@ android {
         versionName = providers.environmentVariable("VERSION_NAME").getOrElse("0.1.0-dev")
 
         buildConfigField("String", "ALIGULAC_API_BASE", "\"https://api.aligulac.com/v1/\"")
-        buildConfigField("String", "ALIGULAC_TOKEN", "\"$apiToken\"")
+        buildConfigField("String", "ALIGULAC_TOKEN", "\"$aligulacToken\"")
+        buildConfigField("String", "ALIGULAC_LEGACY_API_KEY", "\"$aligulacLegacyApiKey\"")
     }
 
     signingConfigs {
-        if (keystorePath != null) {
-            create("release") {
-                storeFile = file(keystorePath)
-                storePassword = providers.environmentVariable("KEYSTORE_PASSWORD").get()
-                keyAlias = providers.environmentVariable("KEY_ALIAS").get()
-                keyPassword = providers.environmentVariable("KEY_PASSWORD").get()
-            }
+        create("release") {
+            storeFile = file("release.jks")
+            storePassword = releaseKeystorePassword
+            keyAlias = releaseKeyAlias
+            keyPassword = releaseKeystorePassword
         }
     }
 
@@ -47,9 +52,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            if (keystorePath != null) {
-                signingConfig = signingConfigs.getByName("release")
-            }
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 
