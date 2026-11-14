@@ -1,0 +1,101 @@
+package app.aligulite.ui.predict
+
+import app.aligulite.data.api.GroupPredictionDto
+import app.aligulite.data.api.PredictionFormat
+import app.aligulite.domain.Display
+import app.aligulite.ui.picker.PickedPlayer
+
+/** What the Predict tab can simulate, with the field sizes each format accepts. */
+enum class PredictMode(val label: String, val format: PredictionFormat?, val sizes: List<Int>, val defaultSize: Int) {
+    /** Two players; handled by the head-to-head screen, which already predicts. */
+    MATCH("Match", null, listOf(2), 2),
+    DUAL("GSL group", PredictionFormat.DUAL, listOf(4), 4),
+    ROUND_ROBIN("Round robin", PredictionFormat.ROUND_ROBIN, (3..8).toList(), 4),
+    BRACKET("Bracket", PredictionFormat.BRACKET, listOf(4, 8, 16), 8),
+    /** Even field: the first half is team A, the second half team B. */
+    PROLEAGUE("Proleague", PredictionFormat.PROLEAGUE, (2..7).map { it * 2 }, 8);
+
+    fun canGrow(size: Int) = sizes.any { it > size }
+
+    fun canShrink(size: Int) = sizes.any { it < size }
+
+    fun grown(size: Int) = sizes.firstOrNull { it > size } ?: size
+
+    fun shrunk(size: Int) = sizes.lastOrNull { it < size } ?: size
+
+    /** Label for slot [index] in a field of [size]. */
+    fun slotLabel(index: Int, size: Int): String = when (this) {
+        PROLEAGUE -> if (index < size / 2) "Team A · ${index + 1}" else "Team B · ${index - size / 2 + 1}"
+        MATCH -> if (index == 0) "Player A" else "Player B"
+        else -> "Seed ${index + 1}"
+    }
+}
+
+/** Keeps the players already chosen when the field grows or shrinks. */
+fun List<PickedPlayer?>.resized(size: Int): List<PickedPlayer?> =
+    take(size) + List((size - this.size).coerceAtLeast(0)) { null }
+
+/** Every slot filled, nobody twice. */
+fun List<PickedPlayer?>.isComplete(): Boolean =
+    all { it != null } && mapNotNull { it?.id }.toSet().size == size
+
+data class PlacementRowUi(val playerId: Int, val tag: String, val race: String, val probabilities: List<String>)
+
+data class LikelyMatchUi(
+    val stage: String,
+    val aTag: String,
+    val aRace: String,
+    val bTag: String,
+    val bRace: String,
+    val scoreA: Int,
+    val scoreB: Int,
+)
+
+data class TeamOddsUi(val teamA: String, val draw: String?, val teamB: String)
+
+data class GroupPredictionUi(
+    val columns: List<String>,
+    val rows: List<PlacementRowUi>,
+    val teamOdds: TeamOddsUi?,
+    val likely: List<LikelyMatchUi>,
+)
+
+/** Column headings for a standings table whose rows hold [count] probabilities. */
+fun placementColumns(mode: PredictMode, count: Int): List<String> = List(count) { i ->
+    if (mode == PredictMode.BRACKET) {
+        // Best finish first: champion, runner-up, then the round each player went out in.
+        when (i) {
+            0 -> "Win"
+            1 -> "Final"
+            else -> "Ro${1 shl i}"
+        }
+    } else {
+        ordinal(i + 1)
+    }
+}
+
+private fun ordinal(n: Int): String = n.toString() + when {
+    n % 100 in 11..13 -> "th"
+    n % 10 == 1 -> "st"
+    n % 10 == 2 -> "nd"
+    n % 10 == 3 -> "rd"
+    else -> "th"
+}
+
+fun GroupPredictionDto.toUi(mode: PredictMode): GroupPredictionUi {
+    val width = table.maxOfOrNull { it.probs.size } ?: 0
+    return GroupPredictionUi(
+        columns = placementColumns(mode, width),
+        rows = table.map { row ->
+            PlacementRowUi(row.player.id, row.player.tag, row.player.race, row.probs.map(Display::percent))
+        },
+        teamOdds = if (proba != null && probb != null) {
+            TeamOddsUi(Display.percent(proba), probDraw?.let(Display::percent), Display.percent(probb))
+        } else {
+            null
+        },
+        likely = meanres.map {
+            LikelyMatchUi(it.eventText, it.pla.tag, it.pla.race, it.plb.tag, it.plb.race, it.scoreA, it.scoreB)
+        },
+    )
+}

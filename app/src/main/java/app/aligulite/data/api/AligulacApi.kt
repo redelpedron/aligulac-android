@@ -90,6 +90,14 @@ class AligulacApi(
         "limit" to limit,
     )
 
+    override suspend fun predictGroup(format: PredictionFormat, players: List<Int>, bestOf: Int): GroupPredictionDto {
+        require(bestOf > 0 && bestOf % 2 == 1) { "bestOf must be a positive odd number, was $bestOf" }
+        return get(
+            GroupPredictionDto.serializer(), "predictions/${format.wire}",
+            "players" to players.joinToString(","), "bo" to bestOf,
+        )
+    }
+
     override suspend fun teams(sort: TeamSort, limit: Int, offset: Int): Page<TeamDto> = get(
         Page.serializer(TeamDto.serializer()), "teams",
         "sort" to sort.wire, "limit" to limit, "offset" to offset,

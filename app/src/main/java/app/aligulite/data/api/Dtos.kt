@@ -215,6 +215,49 @@ data class MatchPredictionDto(
     val scores: List<Int> = emptyList(),
 )
 
+/** One player's chances of each finishing position, best finish first. */
+@Serializable
+data class StandingRowDto(
+    val player: PlayerRefDto,
+    val probs: List<Double> = emptyList(),
+)
+
+/** A match in a simulated group or bracket; in `meanres` the score is the most likely result. */
+@Serializable
+data class MatchNodeDto(
+    val identifier: String = "",
+    @SerialName("event_text") val eventText: String = "",
+    val pla: PlayerRefDto,
+    val plb: PlayerRefDto,
+    @SerialName("score_a") val scoreA: Int = 0,
+    @SerialName("score_b") val scoreB: Int = 0,
+    val fixed: Boolean = false,
+)
+
+/**
+ * Shared shape of the dual, round-robin, single-elimination and proleague predictions: each
+ * format fills the fields it uses (proleague has team odds instead of a standings table).
+ */
+@Serializable
+data class GroupPredictionDto(
+    val format: String = "",
+    val bo: List<Int> = emptyList(),
+    val table: List<StandingRowDto> = emptyList(),
+    val meanres: List<MatchNodeDto> = emptyList(),
+    val nrounds: Int? = null,
+    val proba: Double? = null,
+    val probb: Double? = null,
+    @SerialName("prob_draw") val probDraw: Double? = null,
+)
+
+/** Group and bracket formats Aligulac can simulate. */
+enum class PredictionFormat(val wire: String) {
+    DUAL("dual"),
+    ROUND_ROBIN("rrgroup"),
+    BRACKET("sebracket"),
+    PROLEAGUE("proleague"),
+}
+
 /** RFC 7807 problem body. */
 @Serializable
 data class ProblemDto(

@@ -5,8 +5,10 @@ import app.aligulite.data.api.AligulacApiException
 import app.aligulite.data.api.AligulacJson
 import app.aligulite.data.api.AligulacSource
 import app.aligulite.data.api.EventDto
+import app.aligulite.data.api.GroupPredictionDto
 import app.aligulite.data.api.MatchDto
 import app.aligulite.data.api.Page
+import app.aligulite.data.api.PredictionFormat
 import app.aligulite.data.api.ResultsByDateDto
 import app.aligulite.data.api.HeadToHeadDto
 import app.aligulite.data.api.MatchPredictionDto
@@ -267,6 +269,18 @@ class AligulacRepository(
             val generation = currentGeneration()
             cachedResponse(key, CachePolicies.PLAYER_MATCHES, HeadToHeadDto.serializer(), generation, force) {
                 source.headToHead(playerA, playerB, limit = AligulacApi.DEFAULT_PAGE_SIZE, offset = 0)
+            }
+        }
+    }
+
+    /** Group/bracket simulation, cached per line-up and rating generation like match predictions. */
+    suspend fun predictGroup(format: PredictionFormat, players: List<Int>, bestOf: Int): GroupPredictionDto {
+        require(bestOf > 0 && bestOf % 2 == 1) { "bestOf must be a positive odd number, was $bestOf" }
+        val key = "predict-${format.wire}|${players.joinToString(",")}|$bestOf"
+        return flights.run(key) {
+            val generation = currentGeneration()
+            cachedResponse(key, CachePolicies.PREDICTION, GroupPredictionDto.serializer(), generation) {
+                source.predictGroup(format, players, bestOf)
             }
         }
     }

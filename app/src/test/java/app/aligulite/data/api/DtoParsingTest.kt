@@ -158,4 +158,29 @@ class DtoParsingTest {
         assertEquals(1, page.page.total)
         assertEquals(499557L, page.data.single().id)
     }
+
+    @Test
+    fun dualPrediction() {
+        val p = json.decodeFromString(GroupPredictionDto.serializer(), Fixtures.read("predict_dual.json"))
+
+        assertEquals("dual", p.format)
+        assertEquals(listOf(3), p.bo)
+        assertEquals(listOf("Serral", "herO", "Maru", "Reynor"), p.table.map { it.player.tag })
+        assertEquals(4, p.table.first().probs.size)
+        assertEquals(0.5582279663877441, p.table.first().probs.first(), 1e-15)
+        assertEquals(5, p.meanres.size)
+        assertEquals("Final match", p.meanres.last().eventText)
+        assertNull(p.proba)
+    }
+
+    @Test
+    fun bracketPrediction() {
+        val p = json.decodeFromString(GroupPredictionDto.serializer(), Fixtures.read("predict_sebracket.json"))
+
+        assertEquals("sebracket", p.format)
+        assertEquals(2, p.nrounds)
+        assertEquals(3, p.table.first().probs.size)
+        assertEquals("2-1", p.meanres.last().identifier)
+        assertEquals(2, p.meanres.last().scoreA)
+    }
 }

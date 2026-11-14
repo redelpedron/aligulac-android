@@ -4,6 +4,7 @@ import app.aligulite.data.api.AligulacApiException
 import app.aligulite.data.api.AligulacSource
 import app.aligulite.data.api.EventDto
 import app.aligulite.data.api.EventRefDto
+import app.aligulite.data.api.GroupPredictionDto
 import app.aligulite.data.api.H2HPlayerDto
 import app.aligulite.data.api.HeadToHeadDto
 import app.aligulite.data.api.MatchDto
@@ -15,6 +16,7 @@ import app.aligulite.data.api.PlayerDto
 import app.aligulite.data.api.PlayerExpand
 import app.aligulite.data.api.PlayerLiteDto
 import app.aligulite.data.api.PlayerRefDto
+import app.aligulite.data.api.PredictionFormat
 import app.aligulite.data.api.RankingRowDto
 import app.aligulite.data.api.RankingsPageDto
 import app.aligulite.data.api.RatingDto
@@ -61,6 +63,7 @@ class AligulacRepositoryTest {
         var failH2h = false
         val resultsCalls = AtomicInteger()
         val eventCalls = AtomicInteger()
+        val groupCalls = AtomicInteger()
         var teamsTotal = 60
         var roster = listOf(485, 5414)
 
@@ -141,6 +144,11 @@ class AligulacRepositoryTest {
 
         override suspend fun eventMatches(id: Int, limit: Int): Page<MatchDto> =
             Page(emptyList(), PageMeta(limit, 0, 0))
+
+        override suspend fun predictGroup(format: PredictionFormat, players: List<Int>, bestOf: Int): GroupPredictionDto {
+            groupCalls.incrementAndGet()
+            return GroupPredictionDto(format = format.wire, bo = listOf(bestOf))
+        }
 
         override suspend fun teams(sort: TeamSort, limit: Int, offset: Int): Page<TeamDto> {
             teamsCalls.incrementAndGet()
@@ -405,5 +413,18 @@ class AligulacRepositoryTest {
         repo.event(159753)
         repo.event(159753)
         assertEquals(1, source.eventCalls.get())
+    }
+
+    @Test
+    fun groupPredictionsAreCachedPerLineUpAndBestOf() = runBlocking {
+        val lineUp = listOf(485, 49, 233, 5414)
+        repo.predictGroup(PredictionFormat.DUAL, lineUp, 3)
+        repo.predictGroup(PredictionFormat.DUAL, lineUp, 3)
+        assertEquals(1, source.groupCalls.get())
+
+        repo.predictGroup(PredictionFormat.DUAL, lineUp, 5) // different best-of
+        repo.predictGroup(PredictionFormat.DUAL, lineUp.reversed(), 3) // different seeding
+        repo.predictGroup(PredictionFormat.ROUND_ROBIN, lineUp, 3) // different format
+        assertEquals(4, source.groupCalls.get())
     }
 }

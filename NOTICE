@@ -26,7 +26,7 @@ Gruvbox by Pavel Pertsev (https://github.com/morhetz/gruvbox), MIT License.
 
 Icons
 -----
-ic_arrow_back, ic_search, ic_close, ic_star, ic_star_outline, ic_compare, ic_chevron_left, ic_chevron_right and ic_results in app/src/main/res/drawable
+ic_arrow_back, ic_search, ic_close, ic_star, ic_star_outline, ic_compare, ic_chevron_left, ic_chevron_right, ic_results and ic_predict in app/src/main/res/drawable
 use Material icon paths by Google, Apache License 2.0. The other vector icons were drawn for
 this app.
 

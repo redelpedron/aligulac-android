@@ -32,6 +32,8 @@ import app.aligulite.ui.picker.PickedPlayer
 import app.aligulite.ui.picker.PlayerPickerScreen
 import app.aligulite.ui.player.PlayerScreen
 import app.aligulite.ui.player.PlayerViewModel
+import app.aligulite.ui.predict.PredictScreen
+import app.aligulite.ui.predict.PredictViewModel
 import app.aligulite.ui.rankings.RankingsScreen
 import app.aligulite.ui.rankings.RankingsViewModel
 import app.aligulite.ui.results.ResultsScreen
@@ -52,6 +54,9 @@ data object TeamsRoute
 
 @Serializable
 data object ResultsRoute
+
+@Serializable
+data object PredictRoute
 
 @Serializable
 data object SearchRoute
@@ -79,6 +84,7 @@ private enum class Tab(val label: String, @DrawableRes val icon: Int, val route:
     PLAYERS("Players", R.drawable.ic_players, RankingsRoute),
     TEAMS("Teams", R.drawable.ic_teams, TeamsRoute),
     RESULTS("Results", R.drawable.ic_results, ResultsRoute),
+    PREDICT("Predict", R.drawable.ic_predict, PredictRoute),
     SEARCH("Search", R.drawable.ic_search, SearchRoute),
 }
 
@@ -86,6 +92,7 @@ private fun NavDestination?.isTab(tab: Tab): Boolean = when (tab) {
     Tab.PLAYERS -> this?.hasRoute<RankingsRoute>() == true
     Tab.TEAMS -> this?.hasRoute<TeamsRoute>() == true
     Tab.RESULTS -> this?.hasRoute<ResultsRoute>() == true
+    Tab.PREDICT -> this?.hasRoute<PredictRoute>() == true
     Tab.SEARCH -> this?.hasRoute<SearchRoute>() == true
 }
 
@@ -137,6 +144,27 @@ fun AliguliteApp(container: AppContainer, themeMode: ThemeMode, onToggleTheme: (
                 themeMode = themeMode,
                 onToggleTheme = onToggleTheme,
                 onOpenEvent = { nav.navigate(EventRoute(it)) },
+                onOpenHeadToHead = { a, b -> nav.navigate(HeadToHeadRoute(a, b)) },
+                onOpenAbout = { nav.navigate(AboutRoute) },
+                bottomBar = bottomBar,
+            )
+        }
+        composable<PredictRoute> { entry ->
+            val vm = viewModel { PredictViewModel(container.repository) }
+            // Players chosen in the picker come back through this entry's saved state.
+            val picked by entry.savedStateHandle
+                .getStateFlow<String?>(PickedPlayer.RESULT_KEY, null)
+                .collectAsStateWithLifecycle()
+            LaunchedEffect(picked) {
+                val player = PickedPlayer.decode(picked) ?: return@LaunchedEffect
+                entry.savedStateHandle[PickedPlayer.RESULT_KEY] = null
+                vm.onPicked(player)
+            }
+            PredictScreen(
+                viewModel = vm,
+                themeMode = themeMode,
+                onToggleTheme = onToggleTheme,
+                onPickPlayer = { nav.navigate(PickPlayerRoute("Choose a player")) },
                 onOpenHeadToHead = { a, b -> nav.navigate(HeadToHeadRoute(a, b)) },
                 onOpenAbout = { nav.navigate(AboutRoute) },
                 bottomBar = bottomBar,

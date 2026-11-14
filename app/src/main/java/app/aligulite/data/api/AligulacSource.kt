@@ -42,6 +42,9 @@ interface AligulacSource {
     /** Matches anywhere in the event's subtree, newest first. */
     suspend fun eventMatches(id: Int, limit: Int = AligulacApi.DEFAULT_PAGE_SIZE): Page<MatchDto>
 
+    /** Simulate a group or bracket; [players] are in seed order, [bestOf] one value for every match. */
+    suspend fun predictGroup(format: PredictionFormat, players: List<Int>, bestOf: Int): GroupPredictionDto
+
     suspend fun teams(sort: TeamSort, limit: Int = AligulacApi.DEFAULT_PAGE_SIZE, offset: Int = 0): Page<TeamDto>
 
     /** Team with its current players and staff. */
