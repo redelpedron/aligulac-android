@@ -24,12 +24,12 @@ val aligulacToken = ""
 val aligulacLegacyApiKey = "0ovLW3I9JlqiMt4aae94"
 
 android {
-    namespace = "app.aligulite"
+    namespace = "app.aligulacandroid"
     compileSdk = 37
 
     defaultConfig {
         // Changing applicationId later means a fresh install and a lost cache.
-        applicationId = "app.aligulite"
+        applicationId = "app.aligulacandroid"
         minSdk = 37
         targetSdk = 37
         versionCode = providers.environmentVariable("VERSION_CODE").map { it.toInt() }.getOrElse(1)

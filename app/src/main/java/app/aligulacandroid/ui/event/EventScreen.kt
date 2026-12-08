@@ -1,0 +1,143 @@
+package app.aligulacandroid.ui.event
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.aligulacandroid.R
+import app.aligulacandroid.data.settings.ThemeMode
+import app.aligulacandroid.ui.ThemeToggleButton
+import app.aligulacandroid.ui.components.LoadMoreButton
+import app.aligulacandroid.ui.components.ResultMatchRow
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun EventScreen(
+    viewModel: EventViewModel,
+    themeMode: ThemeMode,
+    onToggleTheme: () -> Unit,
+    onBack: () -> Unit,
+    onOpenHeadToHead: (Int, Int) -> Unit,
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val event = state.event
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(event?.name ?: "Event", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back")
+                    }
+                },
+                actions = { ThemeToggleButton(mode = themeMode, onToggle = onToggleTheme) },
+            )
+        },
+    ) { padding ->
+        PullToRefreshBox(
+            isRefreshing = state.loading && (event != null || state.matches.isNotEmpty()),
+            onRefresh = viewModel::refresh,
+            modifier = Modifier
+                .padding(padding)
+                .fillMaxSize(),
+        ) {
+            LazyColumn(Modifier.fillMaxSize()) {
+                item(key = "header") {
+                    Column(Modifier.padding(16.dp)) {
+                        if (event != null) {
+                            Text(event.fullName, style = MaterialTheme.typography.titleLarge)
+                            val meta = listOfNotNull(event.kind, event.dates)
+                            if (meta.isNotEmpty()) {
+                                Text(
+                                    text = meta.joinToString(" · "),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        state.error?.let {
+                            Text(
+                                text = it,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                    }
+                }
+                if (state.loading && event == null && state.matches.isEmpty()) {
+                    item(key = "loading") {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(32.dp),
+                            contentAlignment = Alignment.Center,
+                        ) { CircularProgressIndicator() }
+                    }
+                }
+                if (state.matches.isNotEmpty()) {
+                    item(key = "matches-title") {
+                        val total = state.totalMatches ?: state.matches.size
+                        Text(
+                            text = if (total > state.matches.size) {
+                                "Matches · latest ${state.matches.size} of $total"
+                            } else {
+                                "Matches · $total"
+                            },
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
+                        )
+                    }
+                    items(state.matches, key = { it.matchId }) { match ->
+                        ResultMatchRow(
+                            match = match,
+                            onClick = { onOpenHeadToHead(match.aId, match.bId) },
+                            showEvent = true,
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    }
+                    if (state.nextPage != null) {
+                        item(key = "more") {
+                            LoadMoreButton(loading = state.loadingMore, onClick = viewModel::loadMore)
+                        }
+                    }
+                } else if (!state.loading && state.error == null) {
+                    item(key = "empty") {
+                        Text(
+                            text = "No matches recorded for this event.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(32.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,121 @@
+package app.aligulacandroid.ui.player
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.aligulacandroid.data.api.AligulacApi
+import app.aligulacandroid.data.repository.AligulacRepository
+import app.aligulacandroid.data.repository.RefreshResult
+import app.aligulacandroid.data.settings.Favourite
+import app.aligulacandroid.data.settings.FavouritesRepository
+import app.aligulacandroid.ui.model.PlayerHeaderUi
+import app.aligulacandroid.ui.model.PlayerMatchUi
+import app.aligulacandroid.ui.model.toUi
+import app.aligulacandroid.ui.model.userMessage
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+data class PlayerUiState(
+    val player: PlayerHeaderUi? = null,
+    val matches: List<PlayerMatchUi> = emptyList(),
+    val totalMatches: Int? = null,
+    val refreshing: Boolean = false,
+    val loadingMore: Boolean = false,
+    val isFavourite: Boolean = false,
+)
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class PlayerViewModel(
+    private val playerId: Int,
+    private val repository: AligulacRepository,
+    private val favourites: FavouritesRepository,
+) : ViewModel() {
+    /** How many 50-match pages the list shows. */
+    private val pages = MutableStateFlow(1)
+    private val refreshing = MutableStateFlow(false)
+    private val loadingMore = MutableStateFlow(false)
+    private val messageChannel = Channel<String>(Channel.BUFFERED)
+
+    val messages: Flow<String> = messageChannel.receiveAsFlow()
+
+    val state: StateFlow<PlayerUiState> = combine(
+        repository.observePlayer(playerId),
+        pages.flatMapLatest { repository.observePlayerMatches(playerId, it * PAGE_SIZE) },
+        repository.observePlayerMatchesInfo(playerId),
+        combine(refreshing, loadingMore) { a, b -> a to b },
+        favourites.isFavourite(Favourite.Kind.PLAYER, playerId),
+    ) { player, matches, info, (isRefreshing, isLoadingMore), isFavourite ->
+        PlayerUiState(
+            player = player?.toUi(),
+            matches = matches.map { it.toUi(playerId) },
+            totalMatches = info?.total,
+            refreshing = isRefreshing,
+            loadingMore = isLoadingMore,
+            isFavourite = isFavourite,
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlayerUiState())
+
+    init {
+        refreshAll(force = false)
+    }
+
+    fun refresh() = refreshAll(force = true)
+
+    fun toggleFavourite() {
+        val player = state.value.player ?: return
+        viewModelScope.launch {
+            favourites.toggle(Favourite(Favourite.Kind.PLAYER, player.id, player.tag, player.race, player.country))
+        }
+    }
+
+    fun loadMore() {
+        val current = state.value
+        val total = current.totalMatches ?: return
+        val shown = pages.value * PAGE_SIZE
+        if (loadingMore.value || refreshing.value || current.matches.size < shown || shown >= total) return
+        viewModelScope.launch {
+            loadingMore.value = true
+            try {
+                report(repository.refreshPlayerMatches(playerId, page = pages.value, force = false))
+                pages.value += 1
+            } finally {
+                loadingMore.value = false
+            }
+        }
+    }
+
+    private fun refreshAll(force: Boolean) {
+        viewModelScope.launch {
+            refreshing.value = true
+            try {
+                coroutineScope {
+                    val detail = async { repository.refreshPlayer(playerId, force) }
+                    val matches = async { repository.refreshPlayerMatches(playerId, page = 0, force = force) }
+                    // One message is enough when both fail for the same reason.
+                    listOf(detail.await(), matches.await()).firstNotNullOfOrNull { it.userMessage() }
+                        ?.let { messageChannel.send(it) }
+                }
+            } finally {
+                refreshing.value = false
+            }
+        }
+    }
+
+    private suspend fun report(result: RefreshResult) {
+        result.userMessage()?.let { messageChannel.send(it) }
+    }
+
+    private companion object {
+        const val PAGE_SIZE = AligulacApi.DEFAULT_PAGE_SIZE
+    }
+}
