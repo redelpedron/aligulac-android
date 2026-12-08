@@ -36,7 +36,7 @@ class AligulacApiTest {
         transport = transport,
         baseUrl = "https://api.aligulac.com/v1/",
         token = token,
-        userAgent = "Aligulite/test",
+        userAgent = "AligulacAndroid/test",
         gate = RequestGate(minIntervalMillis = 0, clock = { 0L }, sleep = {}),
     )
 
@@ -87,7 +87,7 @@ class AligulacApiTest {
         api(transport, token = null).latestPeriod()
 
         val headers = transport.requests.single().headers
-        assertEquals("Aligulite/test", headers["User-Agent"])
+        assertEquals("AligulacAndroid/test", headers["User-Agent"])
         assertEquals("application/json", headers["Accept"])
         assertFalse(headers.containsKey("Authorization"))
     }

@@ -6,7 +6,7 @@ import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.aligulite.data.api.AligulacApi
 import app.aligulite.data.api.OkHttpTransport
-import app.aligulite.data.db.AliguliteDatabase
+import app.aligulite.data.db.AligulacAndroidDatabase
 import app.aligulite.data.repository.AligulacRepository
 import app.aligulite.data.settings.FavouritesRepository
 import app.aligulite.data.settings.SettingsRepository
@@ -16,7 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import okhttp3.OkHttpClient
 
-/** Manual dependency container: one instance per process, owned by [AliguliteApplication]. */
+/** Manual dependency container: one instance per process, owned by [AligulacAndroidApplication]. */
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
 
@@ -36,11 +36,11 @@ class AppContainer(context: Context) {
         transport = OkHttpTransport(httpClient),
         baseUrl = BuildConfig.ALIGULAC_API_BASE,
         token = BuildConfig.ALIGULAC_TOKEN.ifBlank { null },
-        userAgent = "Aligulite/${BuildConfig.VERSION_NAME} (Android ${Build.VERSION.RELEASE})",
+        userAgent = "AligulacAndroid/${BuildConfig.VERSION_NAME} (Android ${Build.VERSION.RELEASE})",
     )
 
-    private val database: AliguliteDatabase =
-        Room.databaseBuilder<AliguliteDatabase>(appContext, AliguliteDatabase.FILE_NAME)
+    private val database: AligulacAndroidDatabase =
+        Room.databaseBuilder<AligulacAndroidDatabase>(appContext, AligulacAndroidDatabase.FILE_NAME)
             .setDriver(AndroidSQLiteDriver())
             // Cache only: on a schema change, drop it and refetch rather than migrate.
             .fallbackToDestructiveMigration(true)

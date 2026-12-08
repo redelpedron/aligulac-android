@@ -97,7 +97,7 @@ private fun NavDestination?.isTab(tab: Tab): Boolean = when (tab) {
 }
 
 @Composable
-fun AliguliteApp(container: AppContainer, themeMode: ThemeMode, onToggleTheme: () -> Unit) {
+fun AligulacAndroidApp(container: AppContainer, themeMode: ThemeMode, onToggleTheme: () -> Unit) {
     val nav = rememberNavController()
     val bottomBar: @Composable () -> Unit = { TabBar(nav) }
 

@@ -46,7 +46,7 @@ import app.aligulite.ui.components.RaceBadge
 import app.aligulite.ui.model.HeadToHeadUi
 import app.aligulite.ui.model.MatchPredictionUi
 import app.aligulite.ui.model.SideUi
-import app.aligulite.ui.theme.AliguliteTheme
+import app.aligulite.ui.theme.AligulacAndroidTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -195,7 +195,7 @@ private fun PredictionCard(
     error: String?,
     onSelectBestOf: (Int) -> Unit,
 ) {
-    val extras = AliguliteTheme.extras
+    val extras = AligulacAndroidTheme.extras
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         modifier = Modifier

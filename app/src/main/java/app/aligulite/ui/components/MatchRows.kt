@@ -18,12 +18,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.aligulite.ui.model.PlayerMatchUi
 import app.aligulite.ui.model.ResultMatchUi
-import app.aligulite.ui.theme.AliguliteTheme
+import app.aligulite.ui.theme.AligulacAndroidTheme
 
 /** A match from one player's side: score coloured win/loss, then opponent, event and date. */
 @Composable
 fun PlayerMatchRow(match: PlayerMatchUi, onClick: () -> Unit) {
-    val extras = AliguliteTheme.extras
+    val extras = AligulacAndroidTheme.extras
     Row(
         modifier = Modifier
             .fillMaxWidth()

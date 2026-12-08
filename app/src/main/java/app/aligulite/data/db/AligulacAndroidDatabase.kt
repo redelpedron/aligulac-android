@@ -20,10 +20,10 @@ import androidx.room3.RoomDatabase
     // A disposable cache: schema changes use destructive migration, so no schema history is kept.
     exportSchema = false,
 )
-abstract class AliguliteDatabase : RoomDatabase() {
+abstract class AligulacAndroidDatabase : RoomDatabase() {
     abstract fun cacheDao(): CacheDao
 
     companion object {
-        const val FILE_NAME = "aligulite-cache.db"
+        const val FILE_NAME = "aligulac-android-cache.db"
     }
 }

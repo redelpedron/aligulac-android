@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.aligulite.R
 import app.aligulite.domain.Display
-import app.aligulite.ui.theme.AliguliteTheme
+import app.aligulite.ui.theme.AligulacAndroidTheme
 
 /**
  * Aligulac's own race icon (17×15 px), scaled with nearest-neighbour so the pixel art stays sharp.
@@ -42,7 +42,7 @@ fun RaceBadge(race: String, modifier: Modifier = Modifier, width: Dp = 20.dp) {
     val height = width * 15f / 17f
     Box(
         modifier = modifier
-            .background(AliguliteTheme.extras.raceBadgeTile, RoundedCornerShape(4.dp))
+            .background(AligulacAndroidTheme.extras.raceBadgeTile, RoundedCornerShape(4.dp))
             .padding(2.dp)
             .semantics { contentDescription = Display.raceName(race) },
         contentAlignment = Alignment.Center,
@@ -88,7 +88,7 @@ fun LoadMoreButton(loading: Boolean, onClick: () -> Unit) {
 /** Rating change coloured win/loss/neutral; always signed, so colour isn't the only cue. */
 @Composable
 fun RatingDiffText(diff: Int, modifier: Modifier = Modifier) {
-    val extras = AliguliteTheme.extras
+    val extras = AligulacAndroidTheme.extras
     Text(
         text = Display.signed(diff),
         color = when {

@@ -1,4 +1,4 @@
-# Aligulite
+# Aligulac Android
 
 Private Android client for [Aligulac](https://github.com/stego-research/aligulac) StarCraft II ratings,
 using the Aligulac NG API (`https://api.aligulac.com/v1/`).

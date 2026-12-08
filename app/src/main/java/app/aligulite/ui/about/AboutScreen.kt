@@ -27,7 +27,7 @@ private val CREDITS = listOf(
     "Race icons" to "The Protoss, Terran, Zerg and Random badges are Aligulac's own icons, " +
         "distributed in the Aligulac repository under the Unlicense.",
     "Trademarks" to "StarCraft and its race names and insignia are trademarks of Blizzard " +
-        "Entertainment. Aligulite is not affiliated with or endorsed by Blizzard Entertainment " +
+        "Entertainment. Aligulac Android is not affiliated with or endorsed by Blizzard Entertainment " +
         "or Aligulac.",
     "Colours" to "Gruvbox palette by Pavel Pertsev (github.com/morhetz/gruvbox), MIT License.",
     "Libraries" to "AndroidX and Jetpack Compose, Kotlin, kotlinx.coroutines and " +
@@ -58,7 +58,7 @@ fun AboutScreen(onBack: () -> Unit) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text("Aligulite ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.headlineSmall)
+            Text("Aligulac Android ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.headlineSmall)
             CREDITS.forEach { (title, body) ->
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)

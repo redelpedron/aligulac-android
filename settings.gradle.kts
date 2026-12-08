@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Aligulite"
+rootProject.name = "AligulacAndroid"
 include(":app")

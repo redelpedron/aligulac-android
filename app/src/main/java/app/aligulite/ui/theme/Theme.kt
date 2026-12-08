@@ -121,7 +121,7 @@ private val LocalGruvboxExtras = staticCompositionLocalOf { DarkExtras }
 
 /** Dynamic colour is never used; [mode] alone decides light or dark. */
 @Composable
-fun AliguliteTheme(mode: ThemeMode, content: @Composable () -> Unit) {
+fun AligulacAndroidTheme(mode: ThemeMode, content: @Composable () -> Unit) {
     val dark = mode == ThemeMode.DARK
     CompositionLocalProvider(LocalGruvboxExtras provides if (dark) DarkExtras else LightExtras) {
         MaterialTheme(
@@ -131,7 +131,7 @@ fun AliguliteTheme(mode: ThemeMode, content: @Composable () -> Unit) {
     }
 }
 
-object AliguliteTheme {
+object AligulacAndroidTheme {
     val extras: GruvboxExtras
         @Composable @ReadOnlyComposable
         get() = LocalGruvboxExtras.current

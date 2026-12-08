@@ -2,7 +2,7 @@ package app.aligulite
 
 import android.app.Application
 
-class AliguliteApplication : Application() {
+class AligulacAndroidApplication : Application() {
     lateinit var container: AppContainer
         private set
 

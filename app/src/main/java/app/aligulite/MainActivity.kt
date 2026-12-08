@@ -10,14 +10,14 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import app.aligulite.data.settings.ThemeMode
-import app.aligulite.ui.AliguliteApp
-import app.aligulite.ui.theme.AliguliteTheme
+import app.aligulite.ui.AligulacAndroidApp
+import app.aligulite.ui.theme.AligulacAndroidTheme
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val container = (application as AliguliteApplication).container
+        val container = (application as AligulacAndroidApplication).container
         val settings = container.settings
 
         setContent {
@@ -37,8 +37,8 @@ class MainActivity : ComponentActivity() {
                     enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
                 }
 
-                AliguliteTheme(mode = current) {
-                    AliguliteApp(
+                AligulacAndroidTheme(mode = current) {
+                    AligulacAndroidApp(
                         container = container,
                         themeMode = current,
                         onToggleTheme = { scope.launch { settings.setThemeMode(current.toggled()) } },
