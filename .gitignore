@@ -6,8 +6,9 @@ local.properties
 *.iml
 .DS_Store
 captures/
-# Signing material stays out of the repo, except the deliberately committed release key.
+# Signing material never goes in the repo; CI gets it from GitHub secrets (see README).
 *.jks
 *.keystore
-!app/release.jks
+*.b64
+key.txt
 *.patch

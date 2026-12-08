@@ -7,10 +7,14 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-// Secrets are hardcoded on purpose for now (private repo, single user). Anyone with access to
-// the repo can sign APKs as this app; move these back to CI secrets before sharing it.
-val releaseKeystorePassword = "UFExP3neUUNb3boICa2SI0LO"
-val releaseKeyAlias = "aligulite"
+// Release signing comes from environment variables that CI fills from GitHub Actions secrets
+// (README, "Signing and keys"); no keystore or password lives in the repo. If any of the four is
+// missing, e.g. on a developer machine, the release build is left unsigned and the debug build,
+// lint and unit tests are unaffected. CI checks the secrets up front so it never ships that.
+val releaseSigning: Map<String, String>? =
+    listOf("KEYSTORE_FILE", "KEYSTORE_PASSWORD", "KEY_ALIAS", "KEY_PASSWORD")
+        .associateWith { providers.environmentVariable(it).orNull.orEmpty() }
+        .takeIf { env -> env.values.none { it.isBlank() } }
 
 // Aligulac NG bearer token (`alg:...`) for higher rate limits. None issued yet; reads are anonymous.
 val aligulacToken = ""
@@ -37,11 +41,13 @@ android {
     }
 
     signingConfigs {
-        create("release") {
-            storeFile = file("release.jks")
-            storePassword = releaseKeystorePassword
-            keyAlias = releaseKeyAlias
-            keyPassword = releaseKeystorePassword
+        releaseSigning?.let { env ->
+            create("release") {
+                storeFile = file(env.getValue("KEYSTORE_FILE"))
+                storePassword = env.getValue("KEYSTORE_PASSWORD")
+                keyAlias = env.getValue("KEY_ALIAS")
+                keyPassword = env.getValue("KEY_PASSWORD")
+            }
         }
     }
 
@@ -53,7 +59,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = releaseSigning?.let { signingConfigs.getByName("release") }
         }
     }
 
