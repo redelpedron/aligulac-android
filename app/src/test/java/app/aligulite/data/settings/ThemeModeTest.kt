@@ -1,13 +1,23 @@
 package app.aligulite.data.settings
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ThemeModeTest {
     @Test
-    fun toggleFlipsBetweenTheTwoModes() {
-        assertEquals(ThemeMode.DARK, ThemeMode.LIGHT.toggled())
-        assertEquals(ThemeMode.LIGHT, ThemeMode.DARK.toggled())
+    fun nextCyclesLightDarkOledAndBackToLight() {
+        assertEquals(ThemeMode.DARK, ThemeMode.LIGHT.next())
+        assertEquals(ThemeMode.OLED, ThemeMode.DARK.next())
+        assertEquals(ThemeMode.LIGHT, ThemeMode.OLED.next())
+    }
+
+    @Test
+    fun onlyLightIsNotDark() {
+        assertFalse(ThemeMode.LIGHT.isDark)
+        assertTrue(ThemeMode.DARK.isDark)
+        assertTrue(ThemeMode.OLED.isDark)
     }
 
     @Test

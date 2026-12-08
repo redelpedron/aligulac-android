@@ -9,7 +9,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
-import app.aligulite.data.settings.ThemeMode
 import app.aligulite.ui.AligulacAndroidApp
 import app.aligulite.ui.theme.AligulacAndroidTheme
 import kotlinx.coroutines.launch
@@ -29,7 +28,7 @@ class MainActivity : ComponentActivity() {
                 // Bar icons follow the app's theme, not the system's.
                 LaunchedEffect(current) {
                     val transparent = android.graphics.Color.TRANSPARENT
-                    val style = if (current == ThemeMode.DARK) {
+                    val style = if (current.isDark) {
                         SystemBarStyle.dark(transparent)
                     } else {
                         SystemBarStyle.light(transparent, transparent)
@@ -41,7 +40,7 @@ class MainActivity : ComponentActivity() {
                     AligulacAndroidApp(
                         container = container,
                         themeMode = current,
-                        onToggleTheme = { scope.launch { settings.setThemeMode(current.toggled()) } },
+                        onToggleTheme = { scope.launch { settings.setThemeMode(current.next()) } },
                     )
                 }
             }

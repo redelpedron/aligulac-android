@@ -3,22 +3,36 @@ package app.aligulite.ui.theme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 import kotlin.math.pow
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** WCAG 2.x contrast checks so a palette tweak can't quietly make text unreadable. */
-class GruvboxContrastTest {
-
-    @Test
-    fun darkSchemeTextMeetsAA() = assertTextPairs("dark", DarkColors)
+class ThemeContrastTest {
 
     @Test
     fun lightSchemeTextMeetsAA() = assertTextPairs("light", LightColors)
 
     @Test
+    fun darkSchemeTextMeetsAA() = assertTextPairs("dark", DarkColors)
+
+    @Test
+    fun oledSchemeTextMeetsAA() = assertTextPairs("oled", OledColors)
+
+    @Test
+    fun oledSurfacesAreTrueBlack() {
+        assertEquals(Color.Black, OledColors.background)
+        assertEquals(Color.Black, OledColors.surface)
+    }
+
+    @Test
     fun winLossColoursAreDistinguishableOnSurface() {
         // Deltas always carry a +/− sign too, so the 3:1 non-text threshold applies.
-        listOf("dark" to (DarkColors to DarkExtras), "light" to (LightColors to LightExtras))
+        listOf(
+            "light" to (LightColors to LightExtras),
+            "dark" to (DarkColors to DarkExtras),
+            "oled" to (OledColors to OledExtras),
+        )
             .forEach { (name, pair) ->
                 val (scheme, extras) = pair
                 assertAtLeast("$name win", extras.win, scheme.surface, 3.0)

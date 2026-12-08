@@ -3,4 +3,5 @@
     <string name="app_name">Aligulac Android</string>
     <string name="switch_to_light_theme">Switch to light theme</string>
     <string name="switch_to_dark_theme">Switch to dark theme</string>
+    <string name="switch_to_oled_theme">Switch to OLED theme</string>
 </resources>

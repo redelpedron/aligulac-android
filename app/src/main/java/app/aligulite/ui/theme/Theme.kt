@@ -14,7 +14,7 @@ import app.aligulite.data.settings.ThemeMode
 
 /** Colours Material 3 has no role for. */
 @Immutable
-data class GruvboxExtras(
+data class ThemeExtras(
     val win: Color,
     val loss: Color,
     val neutral: Color,
@@ -22,117 +22,169 @@ data class GruvboxExtras(
     val raceBadgeTile: Color,
 )
 
-// Every text/background pair below is checked for WCAG AA (4.5:1) in GruvboxContrastTest.
-// Light mode uses faded orange as primary: faded yellow only reaches 3.3:1 on the cream background.
-
-internal val DarkColors: ColorScheme = darkColorScheme(
-    primary = Gruvbox.BrightYellow,
-    onPrimary = Gruvbox.Dark0,
-    primaryContainer = Gruvbox.Dark2,
-    onPrimaryContainer = Gruvbox.BrightYellow,
-    inversePrimary = Gruvbox.FadedYellow,
-    secondary = Gruvbox.BrightAqua,
-    onSecondary = Gruvbox.Dark0,
-    secondaryContainer = Gruvbox.Dark1,
-    onSecondaryContainer = Gruvbox.BrightAqua,
-    tertiary = Gruvbox.BrightBlue,
-    onTertiary = Gruvbox.Dark0,
-    tertiaryContainer = Gruvbox.Dark1,
-    onTertiaryContainer = Gruvbox.Light1,
-    background = Gruvbox.Dark0,
-    onBackground = Gruvbox.Light1,
-    surface = Gruvbox.Dark0,
-    onSurface = Gruvbox.Light1,
-    surfaceVariant = Gruvbox.Dark1,
-    onSurfaceVariant = Gruvbox.Light2,
-    surfaceTint = Gruvbox.BrightYellow,
-    inverseSurface = Gruvbox.Light1,
-    inverseOnSurface = Gruvbox.Dark0,
-    error = Gruvbox.BrightRed,
-    onError = Gruvbox.Dark0Hard,
-    errorContainer = Gruvbox.Dark1,
-    onErrorContainer = Gruvbox.Light1,
-    outline = Gruvbox.Gray,
-    outlineVariant = Gruvbox.Dark2,
-    scrim = Color.Black,
-    surfaceBright = Gruvbox.Dark2,
-    surfaceDim = Gruvbox.Dark0Hard,
-    surfaceContainerLowest = Gruvbox.Dark0Hard,
-    surfaceContainerLow = Gruvbox.Dark0,
-    surfaceContainer = Gruvbox.Dark0Soft,
-    surfaceContainerHigh = Gruvbox.Dark1,
-    surfaceContainerHighest = Gruvbox.Dark2,
-)
+// Plain Material 3 (blue) palettes, written out in full. Every text/background pair below is
+// checked for WCAG AA (4.5:1) in ThemeContrastTest.
+// OLED is Dark with true black surfaces: the containers step up from black so cards stay visible.
 
 internal val LightColors: ColorScheme = lightColorScheme(
-    primary = Gruvbox.FadedOrange,
-    onPrimary = Gruvbox.Light0,
-    primaryContainer = Gruvbox.Light1,
-    onPrimaryContainer = Gruvbox.Dark1,
-    inversePrimary = Gruvbox.BrightYellow,
-    secondary = Gruvbox.FadedBlue,
-    onSecondary = Gruvbox.Light0,
-    secondaryContainer = Gruvbox.Light1,
-    onSecondaryContainer = Gruvbox.FadedBlue,
-    tertiary = Gruvbox.FadedPurple,
-    onTertiary = Gruvbox.Light0,
-    tertiaryContainer = Gruvbox.Light1,
-    onTertiaryContainer = Gruvbox.Dark1,
-    background = Gruvbox.Light0,
-    onBackground = Gruvbox.Dark1,
-    surface = Gruvbox.Light0,
-    onSurface = Gruvbox.Dark1,
-    surfaceVariant = Gruvbox.Light1,
-    onSurfaceVariant = Gruvbox.Dark2,
-    surfaceTint = Gruvbox.FadedOrange,
-    inverseSurface = Gruvbox.Dark1,
-    inverseOnSurface = Gruvbox.Light0,
-    error = Gruvbox.FadedRed,
-    onError = Gruvbox.Light0,
-    errorContainer = Gruvbox.Light1,
-    onErrorContainer = Gruvbox.FadedRed,
-    outline = Gruvbox.Gray,
-    outlineVariant = Gruvbox.Light2,
+    primary = Color(0xFF0061A4),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFD1E4FF),
+    onPrimaryContainer = Color(0xFF001D36),
+    inversePrimary = Color(0xFF9ECAFF),
+    secondary = Color(0xFF535F70),
+    onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0xFFD7E3F8),
+    onSecondaryContainer = Color(0xFF101C2B),
+    tertiary = Color(0xFF6B5778),
+    onTertiary = Color(0xFFFFFFFF),
+    tertiaryContainer = Color(0xFFF2DAFF),
+    onTertiaryContainer = Color(0xFF251431),
+    background = Color(0xFFFDFCFF),
+    onBackground = Color(0xFF1A1C1E),
+    surface = Color(0xFFFDFCFF),
+    onSurface = Color(0xFF1A1C1E),
+    surfaceVariant = Color(0xFFDFE2EB),
+    onSurfaceVariant = Color(0xFF43474E),
+    surfaceTint = Color(0xFF0061A4),
+    inverseSurface = Color(0xFF2F3033),
+    inverseOnSurface = Color(0xFFF1F0F4),
+    error = Color(0xFFBA1A1A),
+    onError = Color(0xFFFFFFFF),
+    errorContainer = Color(0xFFFFDAD6),
+    onErrorContainer = Color(0xFF410002),
+    outline = Color(0xFF73777F),
+    outlineVariant = Color(0xFFC3C7CF),
     scrim = Color.Black,
-    surfaceBright = Gruvbox.Light0Hard,
-    surfaceDim = Gruvbox.Light1,
-    surfaceContainerLowest = Gruvbox.Light0Hard,
-    surfaceContainerLow = Gruvbox.Light0,
-    surfaceContainer = Gruvbox.Light0Soft,
-    surfaceContainerHigh = Gruvbox.Light1,
-    surfaceContainerHighest = Gruvbox.Light2,
+    surfaceBright = Color(0xFFFDFCFF),
+    surfaceDim = Color(0xFFDBDCE0),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFF3F3F7),
+    surfaceContainer = Color(0xFFEDEDF1),
+    surfaceContainerHigh = Color(0xFFE7E8EC),
+    surfaceContainerHighest = Color(0xFFE2E2E6),
 )
 
-internal val DarkExtras = GruvboxExtras(
-    win = Gruvbox.BrightGreen,
-    loss = Gruvbox.BrightRed,
-    neutral = Gruvbox.Gray,
-    raceBadgeTile = Gruvbox.Light1,
+internal val DarkColors: ColorScheme = darkColorScheme(
+    primary = Color(0xFF9ECAFF),
+    onPrimary = Color(0xFF003258),
+    primaryContainer = Color(0xFF00497D),
+    onPrimaryContainer = Color(0xFFD1E4FF),
+    inversePrimary = Color(0xFF0061A4),
+    secondary = Color(0xFFBBC7DB),
+    onSecondary = Color(0xFF253140),
+    secondaryContainer = Color(0xFF3B4858),
+    onSecondaryContainer = Color(0xFFD7E3F8),
+    tertiary = Color(0xFFD6BEE4),
+    onTertiary = Color(0xFF3B2948),
+    tertiaryContainer = Color(0xFF523F5F),
+    onTertiaryContainer = Color(0xFFF2DAFF),
+    background = Color(0xFF1A1C1E),
+    onBackground = Color(0xFFE3E2E6),
+    surface = Color(0xFF1A1C1E),
+    onSurface = Color(0xFFE3E2E6),
+    surfaceVariant = Color(0xFF43474E),
+    onSurfaceVariant = Color(0xFFC3C7CF),
+    surfaceTint = Color(0xFF9ECAFF),
+    inverseSurface = Color(0xFFE3E2E6),
+    inverseOnSurface = Color(0xFF2F3033),
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005),
+    errorContainer = Color(0xFF93000A),
+    onErrorContainer = Color(0xFFFFDAD6),
+    outline = Color(0xFF8D9199),
+    outlineVariant = Color(0xFF43474E),
+    scrim = Color.Black,
+    surfaceBright = Color(0xFF38393D),
+    surfaceDim = Color(0xFF121316),
+    surfaceContainerLowest = Color(0xFF0C0E11),
+    surfaceContainerLow = Color(0xFF1A1C1E),
+    surfaceContainer = Color(0xFF1E2022),
+    surfaceContainerHigh = Color(0xFF282A2D),
+    surfaceContainerHighest = Color(0xFF333538),
 )
 
-internal val LightExtras = GruvboxExtras(
-    win = Gruvbox.FadedGreen,
-    loss = Gruvbox.FadedRed,
-    neutral = Gruvbox.Gray,
+internal val OledColors: ColorScheme = darkColorScheme(
+    primary = Color(0xFF9ECAFF),
+    onPrimary = Color(0xFF003258),
+    primaryContainer = Color(0xFF00497D),
+    onPrimaryContainer = Color(0xFFD1E4FF),
+    inversePrimary = Color(0xFF0061A4),
+    secondary = Color(0xFFBBC7DB),
+    onSecondary = Color(0xFF253140),
+    secondaryContainer = Color(0xFF3B4858),
+    onSecondaryContainer = Color(0xFFD7E3F8),
+    tertiary = Color(0xFFD6BEE4),
+    onTertiary = Color(0xFF3B2948),
+    tertiaryContainer = Color(0xFF523F5F),
+    onTertiaryContainer = Color(0xFFF2DAFF),
+    background = Color(0xFF000000),
+    onBackground = Color(0xFFE3E2E6),
+    surface = Color(0xFF000000),
+    onSurface = Color(0xFFE3E2E6),
+    surfaceVariant = Color(0xFF1F2124),
+    onSurfaceVariant = Color(0xFFC3C7CF),
+    surfaceTint = Color(0xFF9ECAFF),
+    inverseSurface = Color(0xFFE3E2E6),
+    inverseOnSurface = Color(0xFF2F3033),
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005),
+    errorContainer = Color(0xFF93000A),
+    onErrorContainer = Color(0xFFFFDAD6),
+    outline = Color(0xFF8D9199),
+    outlineVariant = Color(0xFF43474E),
+    scrim = Color.Black,
+    surfaceBright = Color(0xFF2E3033),
+    surfaceDim = Color(0xFF000000),
+    surfaceContainerLowest = Color(0xFF000000),
+    surfaceContainerLow = Color(0xFF0B0C0E),
+    surfaceContainer = Color(0xFF121315),
+    surfaceContainerHigh = Color(0xFF1A1C1E),
+    surfaceContainerHighest = Color(0xFF25272A),
+)
+
+internal val LightExtras = ThemeExtras(
+    win = Color(0xFF2E7D32),
+    loss = Color(0xFFBA1A1A),
+    neutral = Color(0xFF73777F),
     raceBadgeTile = Color.Transparent,
 )
 
-private val LocalGruvboxExtras = staticCompositionLocalOf { DarkExtras }
+internal val DarkExtras = ThemeExtras(
+    win = Color(0xFF81C784),
+    loss = Color(0xFFFFB4AB),
+    neutral = Color(0xFF8D9199),
+    raceBadgeTile = Color(0xFFE3E2E6),
+)
 
-/** Dynamic colour is never used; [mode] alone decides light or dark. */
+// Accents are the same as Dark's; only the surfaces differ.
+internal val OledExtras = DarkExtras
+
+private val LocalThemeExtras = staticCompositionLocalOf { DarkExtras }
+
+/** Dynamic colour is never used; [mode] alone picks the palette. */
 @Composable
 fun AligulacAndroidTheme(mode: ThemeMode, content: @Composable () -> Unit) {
-    val dark = mode == ThemeMode.DARK
-    CompositionLocalProvider(LocalGruvboxExtras provides if (dark) DarkExtras else LightExtras) {
+    val colors = when (mode) {
+        ThemeMode.LIGHT -> LightColors
+        ThemeMode.DARK -> DarkColors
+        ThemeMode.OLED -> OledColors
+    }
+    val extras = when (mode) {
+        ThemeMode.LIGHT -> LightExtras
+        ThemeMode.DARK -> DarkExtras
+        ThemeMode.OLED -> OledExtras
+    }
+    CompositionLocalProvider(LocalThemeExtras provides extras) {
         MaterialTheme(
-            colorScheme = if (dark) DarkColors else LightColors,
+            colorScheme = colors,
             content = content,
         )
     }
 }
 
 object AligulacAndroidTheme {
-    val extras: GruvboxExtras
+    val extras: ThemeExtras
         @Composable @ReadOnlyComposable
-        get() = LocalGruvboxExtras.current
+        get() = LocalThemeExtras.current
 }

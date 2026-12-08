@@ -8,17 +8,25 @@ import androidx.compose.ui.res.stringResource
 import app.aligulite.R
 import app.aligulite.data.settings.ThemeMode
 
-/** Shows the mode you would switch *to*: a sun while dark, a moon while light. */
+/** Shows the mode you would switch *to*: a moon while light, a contrast disc while dark, a sun while OLED. */
 @Composable
 fun ThemeToggleButton(mode: ThemeMode, onToggle: () -> Unit) {
-    val switchingToLight = mode == ThemeMode.DARK
+    val next = mode.next()
     IconButton(onClick = onToggle) {
         Icon(
             painter = painterResource(
-                if (switchingToLight) R.drawable.ic_theme_light else R.drawable.ic_theme_dark,
+                when (next) {
+                    ThemeMode.LIGHT -> R.drawable.ic_theme_light
+                    ThemeMode.DARK -> R.drawable.ic_theme_dark
+                    ThemeMode.OLED -> R.drawable.ic_theme_oled
+                },
             ),
             contentDescription = stringResource(
-                if (switchingToLight) R.string.switch_to_light_theme else R.string.switch_to_dark_theme,
+                when (next) {
+                    ThemeMode.LIGHT -> R.string.switch_to_light_theme
+                    ThemeMode.DARK -> R.string.switch_to_dark_theme
+                    ThemeMode.OLED -> R.string.switch_to_oled_theme
+                },
             ),
         )
     }

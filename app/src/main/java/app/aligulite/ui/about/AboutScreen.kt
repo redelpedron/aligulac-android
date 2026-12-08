@@ -29,7 +29,6 @@ private val CREDITS = listOf(
     "Trademarks" to "StarCraft and its race names and insignia are trademarks of Blizzard " +
         "Entertainment. Aligulac Android is not affiliated with or endorsed by Blizzard Entertainment " +
         "or Aligulac.",
-    "Colours" to "Gruvbox palette by Pavel Pertsev (github.com/morhetz/gruvbox), MIT License.",
     "Libraries" to "AndroidX and Jetpack Compose, Kotlin, kotlinx.coroutines and " +
         "kotlinx.serialization, OkHttp and Okio: Apache License 2.0. The back, search, clear, " +
         "star, compare, chevron, calendar and trend icon paths are from Google's Material icons, Apache License 2.0.",

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Gruvbox dark bg0 and bright yellow -->
+    <!-- Dark background, yellow foreground -->
     <color name="ic_launcher_background">#282828</color>
     <color name="ic_launcher_foreground">#FABD2F</color>
 </resources>

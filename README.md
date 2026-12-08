@@ -4,6 +4,9 @@ Private Android client for [Aligulac](https://github.com/stego-research/aligulac
 using the Aligulac NG API (`https://api.aligulac.com/v1/`).
 Android 17 (API 37) only. Built exclusively by GitHub Actions.
 
+Three themes, switched with the theme button in the top bar (it cycles through them):
+light, dark (the default) and OLED, which is dark on true black.
+
 ## Signing and keys
 
 Release APKs are signed in CI with a keystore that is **not** in the repo. The workflow reads
