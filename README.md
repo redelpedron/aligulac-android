@@ -12,6 +12,25 @@ The calendar button beside the menu lists upcoming StarCraft events from the
 in your time zone. The feed's own times are Korean Standard Time. Tapping an event opens its
 Liquipedia page.
 
+## Screenshots
+
+<table>
+  <tr>
+    <th>Players</th>
+    <th>Teams</th>
+    <th>Results</th>
+    <th>Predict</th>
+    <th>Calendar</th>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/players.png" alt="Players ranking screen" width="180"></td>
+    <td><img src="docs/screenshots/teams.png" alt="Teams ranking screen" width="180"></td>
+    <td><img src="docs/screenshots/results.png" alt="Match results screen" width="180"></td>
+    <td><img src="docs/screenshots/predict.png" alt="Match and group prediction screen" width="180"></td>
+    <td><img src="docs/screenshots/calendar.png" alt="Upcoming events calendar" width="180"></td>
+  </tr>
+</table>
+
 ## Toolchain
 
 | | |
