@@ -37,8 +37,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.aligulacandroid.data.api.TeamSort
 import app.aligulacandroid.data.settings.ThemeMode
+import app.aligulacandroid.domain.TeamSort
 import app.aligulacandroid.ui.CalendarButton
 import app.aligulacandroid.ui.OverflowMenu
 import app.aligulacandroid.ui.model.TeamRowUi

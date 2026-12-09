@@ -2,9 +2,9 @@ package app.aligulacandroid.ui.teams
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.aligulacandroid.data.api.TeamSort
 import app.aligulacandroid.data.repository.AligulacRepository
 import app.aligulacandroid.data.repository.PageSize
+import app.aligulacandroid.domain.TeamSort
 import app.aligulacandroid.ui.model.TeamRowUi
 import app.aligulacandroid.ui.model.toTeamRows
 import app.aligulacandroid.ui.model.userMessage

@@ -98,17 +98,12 @@ class ArchitectureTest {
         "ui/model/UiModels.kt -> data.db.TeamEntity",
         "ui/model/UiModels.kt -> data.db.TeamMemberEntity",
         "ui/model/UiModels.kt -> data.db.TeamRankingEntryEntity",
-        "ui/predict/PredictModels.kt -> data.api.EnteredResult",
         "ui/predict/PredictModels.kt -> data.api.GroupPredictionDto",
-        "ui/predict/PredictModels.kt -> data.api.PredictionFormat",
         "ui/predict/PredictViewModel.kt -> data.api.AligulacApiException",
-        "ui/predict/PredictViewModel.kt -> data.api.EnteredResult",
         "ui/rankings/RankingsViewModel.kt -> data.db.PeriodEntity",
         "ui/results/ResultsViewModel.kt -> data.api.AligulacApiException",
         "ui/search/SearchViewModel.kt -> data.api.AligulacApiException",
         "ui/search/SearchViewModel.kt -> data.api.SearchResultDto",
-        "ui/teams/TeamRankingsScreen.kt -> data.api.TeamSort",
-        "ui/teams/TeamRankingsViewModel.kt -> data.api.TeamSort",
         )
     }
 }

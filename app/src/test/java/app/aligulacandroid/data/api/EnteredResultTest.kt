@@ -1,5 +1,6 @@
 package app.aligulacandroid.data.api
 
+import app.aligulacandroid.domain.EnteredResult
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

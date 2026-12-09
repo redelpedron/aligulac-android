@@ -1,5 +1,8 @@
 package app.aligulacandroid.data.api
 
+import app.aligulacandroid.domain.EnteredResult
+import app.aligulacandroid.domain.PredictionFormat
+import app.aligulacandroid.domain.TeamSort
 import java.net.URLDecoder
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
@@ -282,20 +285,18 @@ data class GroupPredictionDto(
     @SerialName("prob_draw") val probDraw: Double? = null,
 )
 
-/** A finished match entered into a prediction: [scoreA]–[scoreB] for the match called [matchId]. */
-data class EnteredResult(val matchId: String, val scoreA: Int, val scoreB: Int)
-
 /** The `results` query value: "id:a-b,…" in identifier order (ids may contain dashes; the last colon splits). */
 fun List<EnteredResult>.toQueryValue(): String? =
     sortedBy { it.matchId }.joinToString(",") { "${it.matchId}:${it.scoreA}-${it.scoreB}" }.ifEmpty { null }
 
-/** Group and bracket formats Aligulac can simulate. */
-enum class PredictionFormat(val wire: String) {
-    DUAL("dual"),
-    ROUND_ROBIN("rrgroup"),
-    BRACKET("sebracket"),
-    PROLEAGUE("proleague"),
-}
+/** The `{format}` path segment of /predictions/{format}. */
+internal val PredictionFormat.wire: String
+    get() = when (this) {
+        PredictionFormat.DUAL -> "dual"
+        PredictionFormat.ROUND_ROBIN -> "rrgroup"
+        PredictionFormat.BRACKET -> "sebracket"
+        PredictionFormat.PROLEAGUE -> "proleague"
+    }
 
 /** RFC 7807 problem body. */
 @Serializable
@@ -422,12 +423,13 @@ data class TeamDetailDto(
     @SerialName("current_nonplayers") val currentNonPlayers: List<TeamMemberDto> = emptyList(),
 )
 
-/** Server-side sort keys for /teams (descending). */
-enum class TeamSort(val wire: String) {
-    ALL_KILL("-ak"),
-    PROLEAGUE("-pl"),
-    RATING("-rt"),
-}
+/** The server-side sort key for /teams (all descending). */
+internal val TeamSort.wire: String
+    get() = when (this) {
+        TeamSort.ALL_KILL -> "-ak"
+        TeamSort.PROLEAGUE -> "-pl"
+        TeamSort.RATING -> "-rt"
+    }
 
 enum class PlayerExpand(val wire: String) {
     CURRENT_RATING("current_rating"),

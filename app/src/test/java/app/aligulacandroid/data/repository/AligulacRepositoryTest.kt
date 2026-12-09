@@ -2,7 +2,6 @@ package app.aligulacandroid.data.repository
 
 import app.aligulacandroid.data.api.AligulacApiException
 import app.aligulacandroid.data.api.AligulacSource
-import app.aligulacandroid.data.api.EnteredResult
 import app.aligulacandroid.data.api.EventDto
 import app.aligulacandroid.data.api.EventRefDto
 import app.aligulacandroid.data.api.GroupPredictionDto
@@ -17,7 +16,6 @@ import app.aligulacandroid.data.api.PlayerDto
 import app.aligulacandroid.data.api.PlayerExpand
 import app.aligulacandroid.data.api.PlayerLiteDto
 import app.aligulacandroid.data.api.PlayerRefDto
-import app.aligulacandroid.data.api.PredictionFormat
 import app.aligulacandroid.data.api.RankingRowDto
 import app.aligulacandroid.data.api.RankingsPageDto
 import app.aligulacandroid.data.api.RatingDto
@@ -28,8 +26,11 @@ import app.aligulacandroid.data.api.TeamDetailDto
 import app.aligulacandroid.data.api.TeamDto
 import app.aligulacandroid.data.api.TeamMemberDto
 import app.aligulacandroid.data.api.TeamMemberPlayerDto
-import app.aligulacandroid.data.api.TeamSort
+import app.aligulacandroid.data.api.wire
 import app.aligulacandroid.data.cache.CachePolicy
+import app.aligulacandroid.domain.EnteredResult
+import app.aligulacandroid.domain.PredictionFormat
+import app.aligulacandroid.domain.TeamSort
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.util.concurrent.atomic.AtomicInteger

@@ -1,9 +1,9 @@
 package app.aligulacandroid.ui.predict
 
-import app.aligulacandroid.data.api.EnteredResult
 import app.aligulacandroid.data.api.GroupPredictionDto
-import app.aligulacandroid.data.api.PredictionFormat
 import app.aligulacandroid.domain.Display
+import app.aligulacandroid.domain.EnteredResult
+import app.aligulacandroid.domain.PredictionFormat
 import app.aligulacandroid.ui.picker.PickedPlayer
 
 /** What the Predict tab can simulate, with the field sizes each format accepts. */
