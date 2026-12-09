@@ -53,4 +53,6 @@ object CachePolicies {
     val EVENT = CachePolicy(maxAgeMillis = 6 * CachePolicy.HOUR, generationBound = false)
     /** Rosters change with transfers, not with ratings. */
     val TEAM = CachePolicy(maxAgeMillis = 12 * CachePolicy.HOUR, generationBound = false)
+    /** Editors add and reschedule events through the day; the feed is small. */
+    val CALENDAR = CachePolicy(maxAgeMillis = 15 * CachePolicy.MINUTE, generationBound = false)
 }

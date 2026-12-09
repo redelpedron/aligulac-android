@@ -6,6 +6,8 @@ import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.aligulacandroid.data.api.AligulacApi
 import app.aligulacandroid.data.api.OkHttpTransport
+import app.aligulacandroid.data.calendar.CalendarRepository
+import app.aligulacandroid.data.calendar.TlCalendarSource
 import app.aligulacandroid.data.db.AligulacAndroidDatabase
 import app.aligulacandroid.data.repository.AligulacRepository
 import app.aligulacandroid.data.settings.FavouritesRepository
@@ -32,11 +34,13 @@ class AppContainer(context: Context) {
         .readTimeout(30, TimeUnit.SECONDS)
         .build()
 
+    private val userAgent = "AligulacAndroid/${BuildConfig.VERSION_NAME} (Android ${Build.VERSION.RELEASE})"
+
     val api: AligulacApi = AligulacApi(
         transport = OkHttpTransport(httpClient),
         baseUrl = BuildConfig.ALIGULAC_API_BASE,
         token = BuildConfig.ALIGULAC_TOKEN.ifBlank { null },
-        userAgent = "AligulacAndroid/${BuildConfig.VERSION_NAME} (Android ${Build.VERSION.RELEASE})",
+        userAgent = userAgent,
     )
 
     private val database: AligulacAndroidDatabase =
@@ -50,5 +54,10 @@ class AppContainer(context: Context) {
         source = api,
         dao = database.cacheDao(),
         scope = appScope,
+    )
+
+    val calendar: CalendarRepository = CalendarRepository(
+        source = TlCalendarSource(OkHttpTransport(httpClient), userAgent),
+        dao = database.cacheDao(),
     )
 }

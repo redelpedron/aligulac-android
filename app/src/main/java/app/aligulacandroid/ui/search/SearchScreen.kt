@@ -39,7 +39,8 @@ import app.aligulacandroid.R
 import app.aligulacandroid.data.settings.Favourite
 import app.aligulacandroid.data.settings.ThemeMode
 import app.aligulacandroid.domain.Display
-import app.aligulacandroid.ui.ThemeToggleButton
+import app.aligulacandroid.ui.CalendarButton
+import app.aligulacandroid.ui.OverflowMenu
 import app.aligulacandroid.ui.components.RaceBadge
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -52,6 +53,7 @@ fun SearchScreen(
     onOpenTeam: (Int) -> Unit,
     onOpenEvent: (Int) -> Unit,
     onOpenAbout: () -> Unit,
+    onOpenCalendar: () -> Unit,
     bottomBar: @Composable () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -61,10 +63,8 @@ fun SearchScreen(
             TopAppBar(
                 title = { Text("Search") },
                 actions = {
-                    IconButton(onClick = onOpenAbout) {
-                        Icon(painterResource(R.drawable.ic_info), contentDescription = "About and licences")
-                    }
-                    ThemeToggleButton(mode = themeMode, onToggle = onToggleTheme)
+                    CalendarButton(onClick = onOpenCalendar)
+                    OverflowMenu(mode = themeMode, onToggleTheme = onToggleTheme, onOpenAbout = onOpenAbout)
                 },
             )
         },

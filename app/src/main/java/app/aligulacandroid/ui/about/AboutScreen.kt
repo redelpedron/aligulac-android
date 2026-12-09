@@ -24,6 +24,9 @@ private val CREDITS = listOf(
     "Data" to "Ratings, players, matches and predictions come from Aligulac (aligulac.com) " +
         "through the Aligulac NG API. Aligulac is free software released into the public domain " +
         "under the Unlicense (github.com/stego-research/aligulac).",
+    "Calendar" to "Upcoming events come from the TL.net event calendar (tl.net/calendar), shown in " +
+        "your time zone, and link to the event's Liquipedia page. Aligulac Android is not " +
+        "affiliated with or endorsed by TL.net or Liquipedia.",
     "Race icons" to "The Protoss, Terran, Zerg and Random badges are Aligulac's own icons, " +
         "distributed in the Aligulac repository under the Unlicense.",
     "Trademarks" to "StarCraft and its race names and insignia are trademarks of Blizzard " +

@@ -4,8 +4,13 @@ Private Android client for [Aligulac](https://github.com/stego-research/aligulac
 using the Aligulac NG API (`https://api.aligulac.com/v1/`).
 Runs on Android 7.0 (API 24) and newer. Built exclusively by GitHub Actions.
 
-Three themes, switched with the theme button in the top bar (it cycles through them):
-light, dark (the default) and OLED, which is dark on true black.
+Three themes, switched from the three-dots menu in the top bar (it cycles through them):
+light, dark (the default) and OLED, which is dark on true black. The same menu opens About.
+
+The calendar button beside the menu lists upcoming StarCraft events from the
+[TL.net calendar](https://tl.net/calendar) feed (`https://tl.net/calendar/xml/calendar.xml`),
+in your time zone. The feed's own times are Korean Standard Time. Tapping an event opens its
+Liquipedia page.
 
 ## Toolchain
 

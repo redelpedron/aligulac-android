@@ -19,8 +19,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -35,15 +33,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.aligulacandroid.R
 import app.aligulacandroid.data.api.TeamSort
 import app.aligulacandroid.data.settings.ThemeMode
-import app.aligulacandroid.ui.ThemeToggleButton
+import app.aligulacandroid.ui.CalendarButton
+import app.aligulacandroid.ui.OverflowMenu
 import app.aligulacandroid.ui.model.TeamRowUi
 
 private fun TeamSort.label() = when (this) {
@@ -60,6 +57,7 @@ fun TeamRankingsScreen(
     onToggleTheme: () -> Unit,
     onOpenTeam: (Int) -> Unit,
     onOpenAbout: () -> Unit,
+    onOpenCalendar: () -> Unit,
     bottomBar: @Composable () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -83,10 +81,8 @@ fun TeamRankingsScreen(
             TopAppBar(
                 title = { Text("Teams") },
                 actions = {
-                    IconButton(onClick = onOpenAbout) {
-                        Icon(painterResource(R.drawable.ic_info), contentDescription = "About and licences")
-                    }
-                    ThemeToggleButton(mode = themeMode, onToggle = onToggleTheme)
+                    CalendarButton(onClick = onOpenCalendar)
+                    OverflowMenu(mode = themeMode, onToggleTheme = onToggleTheme, onOpenAbout = onOpenAbout)
                 },
             )
         },

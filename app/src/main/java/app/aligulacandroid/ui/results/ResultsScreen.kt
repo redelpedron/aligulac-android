@@ -30,7 +30,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.aligulacandroid.R
 import app.aligulacandroid.data.settings.ThemeMode
-import app.aligulacandroid.ui.ThemeToggleButton
+import app.aligulacandroid.ui.CalendarButton
+import app.aligulacandroid.ui.OverflowMenu
 import app.aligulacandroid.ui.components.ResultMatchRow
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -42,6 +43,7 @@ fun ResultsScreen(
     onOpenEvent: (Int) -> Unit,
     onOpenHeadToHead: (Int, Int) -> Unit,
     onOpenAbout: () -> Unit,
+    onOpenCalendar: () -> Unit,
     bottomBar: @Composable () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -52,10 +54,8 @@ fun ResultsScreen(
             TopAppBar(
                 title = { Text("Results") },
                 actions = {
-                    IconButton(onClick = onOpenAbout) {
-                        Icon(painterResource(R.drawable.ic_info), contentDescription = "About and licences")
-                    }
-                    ThemeToggleButton(mode = themeMode, onToggle = onToggleTheme)
+                    CalendarButton(onClick = onOpenCalendar)
+                    OverflowMenu(mode = themeMode, onToggleTheme = onToggleTheme, onOpenAbout = onOpenAbout)
                 },
             )
         },

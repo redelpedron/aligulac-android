@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.aligulacandroid.R
 import app.aligulacandroid.data.settings.ThemeMode
-import app.aligulacandroid.ui.ThemeToggleButton
+import app.aligulacandroid.ui.OverflowMenu
 import app.aligulacandroid.ui.components.FavouriteButton
 import app.aligulacandroid.ui.components.RaceBadge
 import app.aligulacandroid.ui.model.TeamHeaderUi
@@ -50,6 +50,7 @@ fun TeamScreen(
     viewModel: TeamViewModel,
     themeMode: ThemeMode,
     onToggleTheme: () -> Unit,
+    onOpenAbout: () -> Unit,
     onBack: () -> Unit,
     onOpenPlayer: (Int) -> Unit,
 ) {
@@ -72,7 +73,7 @@ fun TeamScreen(
                         enabled = state.team != null,
                         onToggle = viewModel::toggleFavourite,
                     )
-                    ThemeToggleButton(mode = themeMode, onToggle = onToggleTheme)
+                    OverflowMenu(mode = themeMode, onToggleTheme = onToggleTheme, onOpenAbout = onOpenAbout)
                 },
             )
         },

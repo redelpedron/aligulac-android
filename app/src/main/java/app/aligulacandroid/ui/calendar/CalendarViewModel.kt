@@ -1,0 +1,76 @@
+package app.aligulacandroid.ui.calendar
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.aligulacandroid.data.api.AligulacApiException
+import app.aligulacandroid.data.calendar.CalendarRepository
+import java.time.Instant
+import java.time.ZoneId
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class CalendarUiState(
+    val loading: Boolean = true,
+    /** Null until the first load succeeds. */
+    val calendar: CalendarUi? = null,
+    /** Why there is nothing to show; only set while [calendar] is null. */
+    val error: String? = null,
+    /** e.g. "UTC+08:00": the zone the times are shown in. */
+    val zoneLabel: String = "",
+)
+
+class CalendarViewModel(
+    private val repository: CalendarRepository,
+    private val zone: ZoneId = ZoneId.systemDefault(),
+    private val clock: () -> Long = System::currentTimeMillis,
+) : ViewModel() {
+    private val mutableState = MutableStateFlow(CalendarUiState())
+    val state: StateFlow<CalendarUiState> = mutableState.asStateFlow()
+
+    private val messageChannel = Channel<String>(Channel.BUFFERED)
+
+    /** One-off snackbar messages. */
+    val messages: Flow<String> = messageChannel.receiveAsFlow()
+
+    private var loadJob: Job? = null
+
+    init {
+        load(force = false)
+    }
+
+    /** Pull-to-refresh. The repository still holds off if the feed was fetched under a minute ago. */
+    fun refresh() = load(force = true)
+
+    private fun load(force: Boolean) {
+        loadJob?.cancel()
+        mutableState.update { it.copy(loading = true) }
+        loadJob = viewModelScope.launch {
+            try {
+                val feed = repository.calendar(force)
+                val now = Instant.ofEpochMilli(clock())
+                val ui = buildCalendarUi(feed.events, zone, now.atZone(zone).toLocalDate())
+                mutableState.update {
+                    it.copy(loading = false, calendar = ui, error = null, zoneLabel = utcOffsetLabel(zone, now))
+                }
+                feed.refreshError?.let { messageChannel.send("${it.reason()} · showing saved data") }
+            } catch (e: AligulacApiException) {
+                // Only reached with nothing cached to fall back on.
+                mutableState.update { it.copy(loading = false, error = e.reason()) }
+            }
+        }
+    }
+}
+
+private fun AligulacApiException.reason(): String = when (this) {
+    is AligulacApiException.RateLimited -> "TL.net asked us to slow down"
+    is AligulacApiException.Network -> "No connection to TL.net"
+    is AligulacApiException.Http -> "TL.net returned an error ($status)"
+    is AligulacApiException.Malformed -> "Unexpected response from TL.net"
+}

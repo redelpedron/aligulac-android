@@ -7,6 +7,11 @@ Ratings, players, matches and predictions come from Aligulac (https://aligulac.c
 the Aligulac NG API. Aligulac is released into the public domain under the Unlicense:
 https://github.com/stego-research/aligulac
 
+Calendar
+--------
+Upcoming events come from the TL.net event calendar feed (https://tl.net/calendar/xml/calendar.xml)
+and link to Liquipedia. Aligulac Android is not affiliated with or endorsed by TL.net or Liquipedia.
+
 Race icons
 ----------
 app/src/main/res/drawable-nodpi/race_{p,t,z,r}.png are copied unchanged from

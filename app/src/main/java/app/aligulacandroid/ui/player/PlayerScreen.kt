@@ -41,7 +41,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.aligulacandroid.R
 import app.aligulacandroid.data.settings.ThemeMode
 import app.aligulacandroid.domain.Display
-import app.aligulacandroid.ui.ThemeToggleButton
+import app.aligulacandroid.ui.OverflowMenu
 import app.aligulacandroid.ui.components.FavouriteButton
 import app.aligulacandroid.ui.components.PlayerMatchRow
 import app.aligulacandroid.ui.components.RaceBadge
@@ -53,6 +53,7 @@ fun PlayerScreen(
     viewModel: PlayerViewModel,
     themeMode: ThemeMode,
     onToggleTheme: () -> Unit,
+    onOpenAbout: () -> Unit,
     onBack: () -> Unit,
     onOpenPlayer: (Int) -> Unit,
     onOpenTeam: (Int) -> Unit,
@@ -92,7 +93,7 @@ fun PlayerScreen(
                         enabled = state.player != null,
                         onToggle = viewModel::toggleFavourite,
                     )
-                    ThemeToggleButton(mode = themeMode, onToggle = onToggleTheme)
+                    OverflowMenu(mode = themeMode, onToggleTheme = onToggleTheme, onOpenAbout = onOpenAbout)
                 },
             )
         },

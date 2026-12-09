@@ -39,7 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.aligulacandroid.R
 import app.aligulacandroid.data.settings.ThemeMode
-import app.aligulacandroid.ui.ThemeToggleButton
+import app.aligulacandroid.ui.OverflowMenu
 import app.aligulacandroid.ui.components.LoadMoreButton
 import app.aligulacandroid.ui.components.PlayerMatchRow
 import app.aligulacandroid.ui.components.RaceBadge
@@ -54,6 +54,7 @@ fun HeadToHeadScreen(
     viewModel: HeadToHeadViewModel,
     themeMode: ThemeMode,
     onToggleTheme: () -> Unit,
+    onOpenAbout: () -> Unit,
     onBack: () -> Unit,
     onOpenPlayer: (Int) -> Unit,
 ) {
@@ -69,7 +70,7 @@ fun HeadToHeadScreen(
                         Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back")
                     }
                 },
-                actions = { ThemeToggleButton(mode = themeMode, onToggle = onToggleTheme) },
+                actions = { OverflowMenu(mode = themeMode, onToggleTheme = onToggleTheme, onOpenAbout = onOpenAbout) },
             )
         },
     ) { padding ->

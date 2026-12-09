@@ -4,4 +4,7 @@
     <string name="switch_to_light_theme">Switch to light theme</string>
     <string name="switch_to_dark_theme">Switch to dark theme</string>
     <string name="switch_to_oled_theme">Switch to OLED theme</string>
+    <string name="calendar">Calendar</string>
+    <string name="more_options">More options</string>
+    <string name="about_and_licences">About and licences</string>
 </resources>

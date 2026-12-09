@@ -24,6 +24,8 @@ import app.aligulacandroid.AppContainer
 import app.aligulacandroid.R
 import app.aligulacandroid.data.settings.ThemeMode
 import app.aligulacandroid.ui.about.AboutScreen
+import app.aligulacandroid.ui.calendar.CalendarScreen
+import app.aligulacandroid.ui.calendar.CalendarViewModel
 import app.aligulacandroid.ui.event.EventScreen
 import app.aligulacandroid.ui.event.EventViewModel
 import app.aligulacandroid.ui.h2h.HeadToHeadScreen
@@ -73,6 +75,9 @@ data class TeamRoute(val id: Int)
 @Serializable
 data object AboutRoute
 
+@Serializable
+data object CalendarRoute
+
 /** Pick a player; the choice goes back to the opening screen as [PickedPlayer.RESULT_KEY]. */
 @Serializable
 data class PickPlayerRoute(val title: String)
@@ -110,6 +115,7 @@ fun AligulacAndroidApp(container: AppContainer, themeMode: ThemeMode, onToggleTh
                 onToggleTheme = onToggleTheme,
                 onOpenPlayer = { nav.navigate(PlayerRoute(it)) },
                 onOpenAbout = { nav.navigate(AboutRoute) },
+                onOpenCalendar = { nav.navigate(CalendarRoute) { launchSingleTop = true } },
                 bottomBar = bottomBar,
             )
         }
@@ -121,6 +127,7 @@ fun AligulacAndroidApp(container: AppContainer, themeMode: ThemeMode, onToggleTh
                 onToggleTheme = onToggleTheme,
                 onOpenTeam = { nav.navigate(TeamRoute(it)) },
                 onOpenAbout = { nav.navigate(AboutRoute) },
+                onOpenCalendar = { nav.navigate(CalendarRoute) { launchSingleTop = true } },
                 bottomBar = bottomBar,
             )
         }
@@ -134,6 +141,7 @@ fun AligulacAndroidApp(container: AppContainer, themeMode: ThemeMode, onToggleTh
                 onOpenTeam = { nav.navigate(TeamRoute(it)) },
                 onOpenEvent = { nav.navigate(EventRoute(it)) },
                 onOpenAbout = { nav.navigate(AboutRoute) },
+                onOpenCalendar = { nav.navigate(CalendarRoute) { launchSingleTop = true } },
                 bottomBar = bottomBar,
             )
         }
@@ -146,6 +154,7 @@ fun AligulacAndroidApp(container: AppContainer, themeMode: ThemeMode, onToggleTh
                 onOpenEvent = { nav.navigate(EventRoute(it)) },
                 onOpenHeadToHead = { a, b -> nav.navigate(HeadToHeadRoute(a, b)) },
                 onOpenAbout = { nav.navigate(AboutRoute) },
+                onOpenCalendar = { nav.navigate(CalendarRoute) { launchSingleTop = true } },
                 bottomBar = bottomBar,
             )
         }
@@ -167,6 +176,7 @@ fun AligulacAndroidApp(container: AppContainer, themeMode: ThemeMode, onToggleTh
                 onPickPlayer = { nav.navigate(PickPlayerRoute("Choose a player")) },
                 onOpenHeadToHead = { a, b -> nav.navigate(HeadToHeadRoute(a, b)) },
                 onOpenAbout = { nav.navigate(AboutRoute) },
+                onOpenCalendar = { nav.navigate(CalendarRoute) { launchSingleTop = true } },
                 bottomBar = bottomBar,
             )
         }
@@ -177,6 +187,7 @@ fun AligulacAndroidApp(container: AppContainer, themeMode: ThemeMode, onToggleTh
                 viewModel = vm,
                 themeMode = themeMode,
                 onToggleTheme = onToggleTheme,
+                onOpenAbout = { nav.navigate(AboutRoute) },
                 onBack = { nav.popBackStack() },
                 onOpenHeadToHead = { a, b -> nav.navigate(HeadToHeadRoute(a, b)) },
             )
@@ -197,6 +208,7 @@ fun AligulacAndroidApp(container: AppContainer, themeMode: ThemeMode, onToggleTh
                 viewModel = vm,
                 themeMode = themeMode,
                 onToggleTheme = onToggleTheme,
+                onOpenAbout = { nav.navigate(AboutRoute) },
                 onBack = { nav.popBackStack() },
                 onOpenPlayer = { nav.navigate(PlayerRoute(it)) },
                 onOpenTeam = { nav.navigate(TeamRoute(it)) },
@@ -223,6 +235,7 @@ fun AligulacAndroidApp(container: AppContainer, themeMode: ThemeMode, onToggleTh
                 viewModel = vm,
                 themeMode = themeMode,
                 onToggleTheme = onToggleTheme,
+                onOpenAbout = { nav.navigate(AboutRoute) },
                 onBack = { nav.popBackStack() },
                 onOpenPlayer = { nav.navigate(PlayerRoute(it)) },
             )
@@ -234,8 +247,19 @@ fun AligulacAndroidApp(container: AppContainer, themeMode: ThemeMode, onToggleTh
                 viewModel = vm,
                 themeMode = themeMode,
                 onToggleTheme = onToggleTheme,
+                onOpenAbout = { nav.navigate(AboutRoute) },
                 onBack = { nav.popBackStack() },
                 onOpenPlayer = { nav.navigate(PlayerRoute(it)) },
+            )
+        }
+        composable<CalendarRoute> {
+            val vm = viewModel { CalendarViewModel(container.calendar) }
+            CalendarScreen(
+                viewModel = vm,
+                themeMode = themeMode,
+                onToggleTheme = onToggleTheme,
+                onOpenAbout = { nav.navigate(AboutRoute) },
+                onBack = { nav.popBackStack() },
             )
         }
         composable<AboutRoute> {
