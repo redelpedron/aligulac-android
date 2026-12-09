@@ -1,6 +1,5 @@
 package app.aligulacandroid.data.repository
 
-import app.aligulacandroid.data.api.AligulacApi
 import app.aligulacandroid.data.api.AligulacApiException
 import app.aligulacandroid.data.api.AligulacJson
 import app.aligulacandroid.data.api.AligulacSource
@@ -119,12 +118,12 @@ class AligulacRepository(
             if (!CachePolicies.RANKINGS.isStale(entry, generation, force)) return@run RefreshResult.Fresh
 
             attempt(hasCachedData = entry != null) {
-                val offset = page * AligulacApi.RANKINGS_PAGE_SIZE
+                val offset = page * AligulacSource.RANKINGS_PAGE_SIZE
                 val dto = source.rankings(
                     race = filter.race,
                     country = filter.country,
                     matchup = filter.matchup,
-                    limit = AligulacApi.RANKINGS_PAGE_SIZE,
+                    limit = AligulacSource.RANKINGS_PAGE_SIZE,
                     offset = offset,
                 )
                 val time = now()
@@ -137,7 +136,7 @@ class AligulacRepository(
                 dao.replaceRankingPage(
                     filterKey = filter.key,
                     from = offset,
-                    to = offset + AligulacApi.RANKINGS_PAGE_SIZE,
+                    to = offset + AligulacSource.RANKINGS_PAGE_SIZE,
                     rows = dto.data.mapIndexed { i, row -> row.toEntity(filter.key, offset + i) },
                     entry = CacheEntryEntity(key, time, pageGeneration, dto.page.total),
                     entryPrefix = rankingsPrefix(filter),
@@ -173,8 +172,8 @@ class AligulacRepository(
             attempt(hasCachedData = entry != null) {
                 val dto = source.playerMatches(
                     id,
-                    limit = AligulacApi.DEFAULT_PAGE_SIZE,
-                    offset = page * AligulacApi.DEFAULT_PAGE_SIZE,
+                    limit = AligulacSource.DEFAULT_PAGE_SIZE,
+                    offset = page * AligulacSource.DEFAULT_PAGE_SIZE,
                 )
                 val time = now()
                 val players = dto.data.flatMap { listOf(it.pla, it.plb) }.distinctBy { it.id }
@@ -200,13 +199,13 @@ class AligulacRepository(
             if (!CachePolicies.TEAM_RANKINGS.isStale(entry, generation, force)) return@run RefreshResult.Fresh
 
             attempt(hasCachedData = entry != null) {
-                val offset = page * AligulacApi.DEFAULT_PAGE_SIZE
-                val dto = source.teams(sort, limit = AligulacApi.DEFAULT_PAGE_SIZE, offset = offset)
+                val offset = page * AligulacSource.DEFAULT_PAGE_SIZE
+                val dto = source.teams(sort, limit = AligulacSource.DEFAULT_PAGE_SIZE, offset = offset)
                 val firstPage = if (page == 0) entry else dao.entry(teamRankingsKey(sort, 0))
                 dao.replaceTeamRankingPage(
                     sortKey = sort.name,
                     from = offset,
-                    to = offset + AligulacApi.DEFAULT_PAGE_SIZE,
+                    to = offset + AligulacSource.DEFAULT_PAGE_SIZE,
                     rows = dto.data.mapIndexed { i, team -> team.toRankingEntity(sort.name, offset + i) },
                     entry = CacheEntryEntity(key, now(), generation, dto.page.total),
                     entryPrefix = teamRankingsPrefix(sort),
@@ -277,7 +276,7 @@ class AligulacRepository(
         return flights.run(key) {
             val generation = currentGeneration()
             cachedResponse(key, CachePolicies.PLAYER_MATCHES, HeadToHeadDto.serializer(), generation, force) {
-                source.headToHead(playerA, playerB, limit = AligulacApi.DEFAULT_PAGE_SIZE, after = after)
+                source.headToHead(playerA, playerB, limit = AligulacSource.DEFAULT_PAGE_SIZE, after = after)
             }
         }
     }
@@ -329,7 +328,7 @@ class AligulacRepository(
             cachedResponse(
                 key, CachePolicies.EVENT, Page.serializer(MatchDto.serializer()), generation = null, force = force,
             ) {
-                source.eventMatches(id, limit = AligulacApi.DEFAULT_PAGE_SIZE, after = after)
+                source.eventMatches(id, limit = AligulacSource.DEFAULT_PAGE_SIZE, after = after)
             }
         }
     }
