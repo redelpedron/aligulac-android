@@ -1,6 +1,5 @@
 package app.aligulacandroid.ui.model
 
-import app.aligulacandroid.data.api.AligulacApiException
 import app.aligulacandroid.data.api.AligulacJson
 import app.aligulacandroid.data.api.EventDto
 import app.aligulacandroid.data.api.HeadToHeadDto
@@ -8,6 +7,7 @@ import app.aligulacandroid.data.api.MatchPredictionDto
 import app.aligulacandroid.data.api.PlayerRefDto
 import app.aligulacandroid.data.api.PredictionOutcomeDto
 import app.aligulacandroid.data.api.ResultsByDateDto
+import app.aligulacandroid.domain.RemoteDataException
 import java.io.IOException
 import java.time.LocalDate
 import app.aligulacandroid.data.db.MatchEntity
@@ -105,21 +105,21 @@ class UiModelsTest {
         assertNull(RefreshResult.Updated.userMessage())
         assertEquals(
             "Aligulac asked us to slow down (retry in 30s) · showing saved data",
-            RefreshResult.Failed(AligulacApiException.RateLimited(30), hasCachedData = true).userMessage(),
+            RefreshResult.Failed(RemoteDataException.RateLimited(30), hasCachedData = true).userMessage(),
         )
         assertEquals(
             "Aligulac returned an error (500)",
-            RefreshResult.Failed(AligulacApiException.Http(500, null), hasCachedData = false).userMessage(),
+            RefreshResult.Failed(RemoteDataException.Http(500, null), hasCachedData = false).userMessage(),
         )
     }
 
     @Test
     fun requestFailuresNameTheCause() {
-        assertEquals("No connection to Aligulac", AligulacApiException.Network(IOException("offline")).userMessage())
-        assertEquals("Aligulac returned an error (503)", AligulacApiException.Http(503, null).userMessage())
+        assertEquals("No connection to Aligulac", RemoteDataException.Network(IOException("offline")).userMessage())
+        assertEquals("Aligulac returned an error (503)", RemoteDataException.Http(503, null).userMessage())
         assertEquals(
             "Unexpected response from Aligulac",
-            AligulacApiException.Malformed(IllegalArgumentException("bad body")).userMessage(),
+            RemoteDataException.Malformed(IllegalArgumentException("bad body")).userMessage(),
         )
     }
 

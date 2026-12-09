@@ -1,12 +1,12 @@
 package app.aligulacandroid.data.calendar
 
-import app.aligulacandroid.data.api.AligulacApiException
 import app.aligulacandroid.data.api.HttpTransport
+import app.aligulacandroid.domain.RemoteDataException
 import java.io.IOException
 
 /** What [CalendarRepository] needs from the network; tests supply a fake. */
 interface CalendarSource {
-    /** The raw feed body. Failures surface as [AligulacApiException] like the rest of the data layer. */
+    /** The raw feed body. Failures surface as [RemoteDataException] like the rest of the data layer. */
     suspend fun fetch(): String
 }
 
@@ -21,9 +21,9 @@ class TlCalendarSource(
         val response = try {
             transport.get(url, mapOf("Accept" to "application/xml, text/xml", "User-Agent" to userAgent))
         } catch (e: IOException) {
-            throw AligulacApiException.Network(e)
+            throw RemoteDataException.Network(e)
         }
-        if (response.code !in 200..299) throw AligulacApiException.Http(response.code, null)
+        if (response.code !in 200..299) throw RemoteDataException.Http(response.code, null)
         return response.body
     }
 

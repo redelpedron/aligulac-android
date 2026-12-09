@@ -2,6 +2,7 @@ package app.aligulacandroid.data.api
 
 import app.aligulacandroid.domain.EnteredResult
 import app.aligulacandroid.domain.PredictionFormat
+import app.aligulacandroid.domain.RemoteDataException
 import app.aligulacandroid.domain.TeamSort
 import java.io.IOException
 import java.net.URLEncoder
@@ -147,7 +148,7 @@ class AligulacApi(
             val response = try {
                 transport.get(url, headers)
             } catch (e: IOException) {
-                throw AligulacApiException.Network(e)
+                throw RemoteDataException.Network(e)
             }
             gate.recordRateLimit(
                 remaining = response.header("RateLimit-Remaining")?.trim()?.toIntOrNull(),
@@ -159,10 +160,10 @@ class AligulacApi(
                         ?: parseProblem(response.body)?.retryAfter?.toLong()
                         ?: DEFAULT_RETRY_AFTER_SECONDS
                     gate.recordRetryAfter(seconds)
-                    throw AligulacApiException.RateLimited(seconds)
+                    throw RemoteDataException.RateLimited(seconds)
                 }
                 response.code !in 200..299 ->
-                    throw AligulacApiException.Http(response.code, parseProblem(response.body))
+                    throw RemoteDataException.Http(response.code, parseProblem(response.body)?.title)
                 else -> response.body
             }
         }
@@ -170,7 +171,7 @@ class AligulacApi(
         return try {
             json.decodeFromString(deserializer, body)
         } catch (e: IllegalArgumentException) { // includes SerializationException
-            throw AligulacApiException.Malformed(e)
+            throw RemoteDataException.Malformed(e)
         }
     }
 

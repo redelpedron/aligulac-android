@@ -1,6 +1,5 @@
 package app.aligulacandroid.ui.model
 
-import app.aligulacandroid.data.api.AligulacApiException
 import app.aligulacandroid.data.api.EventDto
 import app.aligulacandroid.data.api.MatchDto
 import app.aligulacandroid.data.api.ResultsByDateDto
@@ -16,6 +15,7 @@ import app.aligulacandroid.data.db.TeamRankingEntryEntity
 import app.aligulacandroid.data.repository.RefreshResult
 import app.aligulacandroid.domain.Display
 import app.aligulacandroid.domain.RatingScale
+import app.aligulacandroid.domain.RemoteDataException
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -388,10 +388,10 @@ fun RefreshResult.userMessage(): String? {
     return if (hasCachedData) "$reason · showing saved data" else reason
 }
 
-/** Why a request to Aligulac failed, as one line for the screen. */
-fun AligulacApiException.userMessage(): String = when (this) {
-    is AligulacApiException.RateLimited -> "Aligulac asked us to slow down (retry in ${retryAfterSeconds}s)"
-    is AligulacApiException.Network -> "No connection to Aligulac"
-    is AligulacApiException.Http -> "Aligulac returned an error ($status)"
-    is AligulacApiException.Malformed -> "Unexpected response from Aligulac"
+/** Why a request to Aligulac failed, as one line for the screen. (The calendar words its own, for TL.net.) */
+fun RemoteDataException.userMessage(): String = when (this) {
+    is RemoteDataException.RateLimited -> "Aligulac asked us to slow down (retry in ${retryAfterSeconds}s)"
+    is RemoteDataException.Network -> "No connection to Aligulac"
+    is RemoteDataException.Http -> "Aligulac returned an error ($status)"
+    is RemoteDataException.Malformed -> "Unexpected response from Aligulac"
 }

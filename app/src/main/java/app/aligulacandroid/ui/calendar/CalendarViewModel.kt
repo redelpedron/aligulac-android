@@ -2,8 +2,8 @@ package app.aligulacandroid.ui.calendar
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.aligulacandroid.data.api.AligulacApiException
 import app.aligulacandroid.data.calendar.CalendarRepository
+import app.aligulacandroid.domain.RemoteDataException
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.Job
@@ -60,7 +60,7 @@ class CalendarViewModel(
                     it.copy(loading = false, calendar = ui, error = null, zoneLabel = utcOffsetLabel(zone, now))
                 }
                 feed.refreshError?.let { messageChannel.send("${it.reason()} · showing saved data") }
-            } catch (e: AligulacApiException) {
+            } catch (e: RemoteDataException) {
                 // Only reached with nothing cached to fall back on.
                 mutableState.update { it.copy(loading = false, error = e.reason()) }
             }
@@ -68,9 +68,9 @@ class CalendarViewModel(
     }
 }
 
-private fun AligulacApiException.reason(): String = when (this) {
-    is AligulacApiException.RateLimited -> "TL.net asked us to slow down"
-    is AligulacApiException.Network -> "No connection to TL.net"
-    is AligulacApiException.Http -> "TL.net returned an error ($status)"
-    is AligulacApiException.Malformed -> "Unexpected response from TL.net"
+private fun RemoteDataException.reason(): String = when (this) {
+    is RemoteDataException.RateLimited -> "TL.net asked us to slow down"
+    is RemoteDataException.Network -> "No connection to TL.net"
+    is RemoteDataException.Http -> "TL.net returned an error ($status)"
+    is RemoteDataException.Malformed -> "Unexpected response from TL.net"
 }

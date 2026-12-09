@@ -1,7 +1,7 @@
 package app.aligulacandroid.data.calendar
 
-import app.aligulacandroid.data.api.AligulacApiException
 import app.aligulacandroid.data.api.Fixtures
+import app.aligulacandroid.domain.RemoteDataException
 import java.time.Instant
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
@@ -149,7 +149,7 @@ class CalendarParserTest {
     fun refusesDocumentTypeDeclarations() {
         val xml = """<?xml version="1.0"?><!DOCTYPE calendar [<!ENTITY a "aaaa">]><calendar>&a;</calendar>"""
 
-        assertThrows(AligulacApiException.Malformed::class.java) { CalendarParser.parse(xml) }
+        assertThrows(RemoteDataException.Malformed::class.java) { CalendarParser.parse(xml) }
     }
 
     @Test
@@ -160,7 +160,7 @@ class CalendarParserTest {
             "<html><body>Just a moment...</body></html>",
             """<calendar><month year="2026" num="12">""", // cut off mid-document
         ).forEach { body ->
-            assertThrows(body, AligulacApiException.Malformed::class.java) { CalendarParser.parse(body) }
+            assertThrows(body, RemoteDataException.Malformed::class.java) { CalendarParser.parse(body) }
         }
     }
 }

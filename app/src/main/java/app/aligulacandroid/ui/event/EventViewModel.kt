@@ -2,9 +2,9 @@ package app.aligulacandroid.ui.event
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.aligulacandroid.data.api.AligulacApiException
 import app.aligulacandroid.data.api.nextPageQuery
 import app.aligulacandroid.data.repository.AligulacRepository
+import app.aligulacandroid.domain.RemoteDataException
 import app.aligulacandroid.ui.model.EventUi
 import app.aligulacandroid.ui.model.ResultMatchUi
 import app.aligulacandroid.ui.model.toResultUi
@@ -88,7 +88,7 @@ class EventViewModel(
     private suspend fun <T> runCatchingApi(block: suspend () -> T): Pair<T?, String?> =
         try {
             block() to null
-        } catch (e: AligulacApiException) {
+        } catch (e: RemoteDataException) {
             null to e.userMessage()
         }
 }

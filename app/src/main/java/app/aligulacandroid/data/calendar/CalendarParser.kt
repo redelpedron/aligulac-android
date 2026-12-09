@@ -1,6 +1,6 @@
 package app.aligulacandroid.data.calendar
 
-import app.aligulacandroid.data.api.AligulacApiException
+import app.aligulacandroid.domain.RemoteDataException
 import java.io.IOException
 import java.io.StringReader
 import java.time.DateTimeException
@@ -42,25 +42,25 @@ object CalendarParser {
     /**
      * Events sorted by start time. An event missing an id, title or valid date is skipped, so one
      * bad entry doesn't blank the calendar; a body that isn't the calendar at all is
-     * [AligulacApiException.Malformed].
+     * [RemoteDataException.Malformed].
      */
     fun parse(xml: String, feedZone: ZoneId = FEED_ZONE): List<CalendarEvent> {
         // The feed has no use for a DTD. Refusing one rules out entity-expansion tricks without
         // depending on which XML parser the platform ships.
         if (xml.contains("<!DOCTYPE", ignoreCase = true) || xml.contains("<!ENTITY", ignoreCase = true)) {
-            throw AligulacApiException.Malformed(IllegalArgumentException("DTD not allowed"))
+            throw RemoteDataException.Malformed(IllegalArgumentException("DTD not allowed"))
         }
         val root = try {
             DocumentBuilderFactory.newInstance().newDocumentBuilder()
                 .parse(InputSource(StringReader(xml)))
                 .documentElement
         } catch (e: SAXException) {
-            throw AligulacApiException.Malformed(e)
+            throw RemoteDataException.Malformed(e)
         } catch (e: IOException) {
-            throw AligulacApiException.Malformed(e)
+            throw RemoteDataException.Malformed(e)
         }
         if (root.tagName != "calendar") {
-            throw AligulacApiException.Malformed(IllegalArgumentException("root element is <${root.tagName}>"))
+            throw RemoteDataException.Malformed(IllegalArgumentException("root element is <${root.tagName}>"))
         }
 
         val events = ArrayList<CalendarEvent>()

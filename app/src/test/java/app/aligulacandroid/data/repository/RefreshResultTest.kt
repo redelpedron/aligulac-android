@@ -1,13 +1,13 @@
 package app.aligulacandroid.data.repository
 
-import app.aligulacandroid.data.api.AligulacApiException
+import app.aligulacandroid.domain.RemoteDataException
 import java.io.IOException
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RefreshResultTest {
-    private val offline = AligulacApiException.Network(IOException("offline"))
+    private val offline = RemoteDataException.Network(IOException("offline"))
 
     @Test
     fun freshAndUpdatedResultsHaveData() {

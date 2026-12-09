@@ -1,9 +1,9 @@
 package app.aligulacandroid.data.calendar
 
-import app.aligulacandroid.data.api.AligulacApiException
 import app.aligulacandroid.data.api.Fixtures
 import app.aligulacandroid.data.cache.CachePolicy
 import app.aligulacandroid.data.repository.FakeCacheDao
+import app.aligulacandroid.domain.RemoteDataException
 import java.io.IOException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -17,7 +17,7 @@ import org.junit.Test
 class CalendarRepositoryTest {
 
     private class FakeSource(var body: String = Fixtures.read("calendar_2026-12.xml")) : CalendarSource {
-        var failure: AligulacApiException? = null
+        var failure: RemoteDataException? = null
         var calls = 0
 
         override suspend fun fetch(): String {
@@ -32,7 +32,7 @@ class CalendarRepositoryTest {
     private var now = 1_800_000_000_000L
     private val repository = CalendarRepository(source, dao, clock = { now })
 
-    private val network = AligulacApiException.Network(IOException("offline"))
+    private val network = RemoteDataException.Network(IOException("offline"))
 
     @Test
     fun firstLoadFetchesParsesAndCaches() = runBlocking {
@@ -106,7 +106,7 @@ class CalendarRepositoryTest {
         try {
             repository.calendar()
             fail("expected the network error")
-        } catch (e: AligulacApiException.Network) {
+        } catch (e: RemoteDataException.Network) {
             assertSame(network, e)
         }
     }
@@ -118,7 +118,7 @@ class CalendarRepositoryTest {
         try {
             repository.calendar()
             fail("expected a malformed response")
-        } catch (e: AligulacApiException.Malformed) {
+        } catch (e: RemoteDataException.Malformed) {
             assertTrue(dao.responses.isEmpty())
         }
     }
@@ -132,7 +132,7 @@ class CalendarRepositoryTest {
         val feed = repository.calendar()
 
         assertEquals(first.events, feed.events)
-        assertTrue(feed.refreshError is AligulacApiException.Malformed)
+        assertTrue(feed.refreshError is RemoteDataException.Malformed)
     }
 
     @Test

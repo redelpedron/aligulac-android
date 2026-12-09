@@ -1,5 +1,6 @@
 package app.aligulacandroid.data.api
 
+import app.aligulacandroid.domain.RemoteDataException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -8,7 +9,7 @@ import kotlinx.coroutines.sync.withLock
  * Keeps the app polite to the free API: one request at a time, at least [minIntervalMillis]
  * between request starts, and no requests while the server has told us to back off.
  *
- * A back-off longer than [maxWaitMillis] fails fast with [AligulacApiException.RateLimited]
+ * A back-off longer than [maxWaitMillis] fails fast with [RemoteDataException.RateLimited]
  * instead of stalling the UI; callers fall back to cached data.
  */
 class RequestGate(
@@ -27,7 +28,7 @@ class RequestGate(
         val now = clock()
         val blockWait = blockedUntil?.let { it - now } ?: 0L
         if (blockWait > maxWaitMillis) {
-            throw AligulacApiException.RateLimited(ceilSeconds(blockWait))
+            throw RemoteDataException.RateLimited(ceilSeconds(blockWait))
         }
         val spacingWait = lastStart?.let { it + minIntervalMillis - now } ?: 0L
         val wait = maxOf(blockWait, spacingWait)

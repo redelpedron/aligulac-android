@@ -1,5 +1,6 @@
 package app.aligulacandroid.data.api
 
+import app.aligulacandroid.domain.RemoteDataException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -63,7 +64,7 @@ class RequestGateTest {
         try {
             gate.withPermit { ran = true }
             fail("expected RateLimited")
-        } catch (e: AligulacApiException.RateLimited) {
+        } catch (e: RemoteDataException.RateLimited) {
             assertEquals(60L, e.retryAfterSeconds)
         }
         assertTrue(!ran)

@@ -1,6 +1,5 @@
 package app.aligulacandroid.data.repository
 
-import app.aligulacandroid.data.api.AligulacApiException
 import app.aligulacandroid.data.api.AligulacSource
 import app.aligulacandroid.data.api.EventDto
 import app.aligulacandroid.data.api.EventRefDto
@@ -30,6 +29,7 @@ import app.aligulacandroid.data.api.wire
 import app.aligulacandroid.data.cache.CachePolicy
 import app.aligulacandroid.domain.EnteredResult
 import app.aligulacandroid.domain.PredictionFormat
+import app.aligulacandroid.domain.RemoteDataException
 import app.aligulacandroid.domain.TeamSort
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -81,7 +81,7 @@ class AligulacRepositoryTest {
         ): RankingsPageDto {
             rankingsCalls.incrementAndGet()
             holdRankings?.await()
-            if (failRankings) throw AligulacApiException.RateLimited(30)
+            if (failRankings) throw RemoteDataException.RateLimited(30)
             val rows = (offset until minOf(offset + limit, rankingsTotal)).map { i ->
                 RankingRowDto(
                     rank = i + 1,
@@ -119,7 +119,7 @@ class AligulacRepositoryTest {
 
         override suspend fun search(query: String, limit: Int?): SearchResultDto {
             searchCalls.incrementAndGet()
-            if (failSearch) throw AligulacApiException.RateLimited(30)
+            if (failSearch) throw RemoteDataException.RateLimited(30)
             return SearchResultDto(query = query, players = listOf(SearchPlayerDto(485, "Serral", "Z", "FI")))
         }
 
@@ -128,7 +128,7 @@ class AligulacRepositoryTest {
         override suspend fun headToHead(playerA: Int, playerB: Int, limit: Int, after: Map<String, String>): HeadToHeadDto {
             h2hPages += after
             h2hCalls.incrementAndGet()
-            if (failH2h) throw AligulacApiException.RateLimited(30)
+            if (failH2h) throw RemoteDataException.RateLimited(30)
             return HeadToHeadDto(
                 data = emptyList(),
                 page = PageMeta(limit, after["offset"]?.toInt() ?: 0, 37),
@@ -281,7 +281,7 @@ class AligulacRepositoryTest {
 
         assertTrue(result is RefreshResult.Failed)
         assertTrue((result as RefreshResult.Failed).hasCachedData)
-        assertTrue(result.error is AligulacApiException.RateLimited)
+        assertTrue(result.error is RemoteDataException.RateLimited)
         assertEquals(40, dao.rankingRows(all.key).size)
     }
 
