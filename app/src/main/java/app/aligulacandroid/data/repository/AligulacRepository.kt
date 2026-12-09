@@ -55,6 +55,13 @@ sealed interface RefreshResult {
     data class Failed(val error: AligulacApiException, val hasCachedData: Boolean) : RefreshResult
 }
 
+/** Whether the data this refresh was for is in the cache now, fresh or stale. */
+val RefreshResult.hasData: Boolean
+    get() = when (this) {
+        is RefreshResult.Failed -> hasCachedData
+        else -> true
+    }
+
 /**
  * Room is the single source of truth: screens observe the `observe*` flows and call `refresh*`
  * to ask for newer data, which only reaches the network when [CachePolicies] say so.
