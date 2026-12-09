@@ -8,6 +8,7 @@ import app.aligulacandroid.data.api.MatchPredictionDto
 import app.aligulacandroid.data.api.PlayerRefDto
 import app.aligulacandroid.data.api.PredictionOutcomeDto
 import app.aligulacandroid.data.api.ResultsByDateDto
+import java.io.IOException
 import java.time.LocalDate
 import app.aligulacandroid.data.db.MatchEntity
 import app.aligulacandroid.data.db.PlayerEntity
@@ -108,6 +109,16 @@ class UiModelsTest {
         assertEquals(
             "Aligulac returned an error (500)",
             RefreshResult.Failed(AligulacApiException.Http(500, null), hasCachedData = false).userMessage(),
+        )
+    }
+
+    @Test
+    fun requestFailuresNameTheCause() {
+        assertEquals("No connection to Aligulac", AligulacApiException.Network(IOException("offline")).userMessage())
+        assertEquals("Aligulac returned an error (503)", AligulacApiException.Http(503, null).userMessage())
+        assertEquals(
+            "Unexpected response from Aligulac",
+            AligulacApiException.Malformed(IllegalArgumentException("bad body")).userMessage(),
         )
     }
 

@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import app.aligulacandroid.data.api.AligulacApiException
 import app.aligulacandroid.data.api.nextPageQuery
 import app.aligulacandroid.data.repository.AligulacRepository
-import app.aligulacandroid.data.repository.RefreshResult
 import app.aligulacandroid.ui.model.HeadToHeadUi
 import app.aligulacandroid.ui.model.MatchPredictionUi
 import app.aligulacandroid.ui.model.PlayerMatchUi
@@ -67,7 +66,7 @@ class HeadToHeadViewModel(
                     )
                 }
             } catch (e: AligulacApiException) {
-                mutableState.update { it.copy(loadingMore = false, error = e.describe()) }
+                mutableState.update { it.copy(loadingMore = false, error = e.userMessage()) }
             }
         }
     }
@@ -92,7 +91,7 @@ class HeadToHeadViewModel(
                     )
                 }
             } catch (e: AligulacApiException) {
-                mutableState.update { it.copy(loading = false, error = e.describe()) }
+                mutableState.update { it.copy(loading = false, error = e.userMessage()) }
             }
         }
     }
@@ -105,13 +104,10 @@ class HeadToHeadViewModel(
                 val prediction = repository.predictMatch(playerA, playerB, bestOf).toUi(bestOf)
                 mutableState.update { it.copy(predicting = false, prediction = prediction) }
             } catch (e: AligulacApiException) {
-                mutableState.update { it.copy(predicting = false, prediction = null, predictionError = e.describe()) }
+                mutableState.update { it.copy(predicting = false, prediction = null, predictionError = e.userMessage()) }
             }
         }
     }
-
-    private fun AligulacApiException.describe(): String? =
-        RefreshResult.Failed(this, hasCachedData = false).userMessage()
 
     companion object {
         val BEST_OF = listOf(1, 3, 5, 7)

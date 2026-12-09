@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.aligulacandroid.data.api.AligulacApiException
 import app.aligulacandroid.data.repository.AligulacRepository
-import app.aligulacandroid.data.repository.RefreshResult
 import app.aligulacandroid.ui.model.ResultsUi
 import app.aligulacandroid.ui.model.dayLabel
 import app.aligulacandroid.ui.model.toUi
@@ -74,9 +73,7 @@ class ResultsViewModel(private val repository: AligulacRepository) : ViewModel()
                 val results = repository.results(date, force).toUi()
                 mutableState.update { it.copy(loading = false, results = results, error = null) }
             } catch (e: AligulacApiException) {
-                mutableState.update {
-                    it.copy(loading = false, error = RefreshResult.Failed(e, hasCachedData = false).userMessage())
-                }
+                mutableState.update { it.copy(loading = false, error = e.userMessage()) }
             }
         }
     }

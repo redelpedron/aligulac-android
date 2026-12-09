@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import app.aligulacandroid.data.api.AligulacApiException
 import app.aligulacandroid.data.api.nextPageQuery
 import app.aligulacandroid.data.repository.AligulacRepository
-import app.aligulacandroid.data.repository.RefreshResult
 import app.aligulacandroid.ui.model.EventUi
 import app.aligulacandroid.ui.model.ResultMatchUi
 import app.aligulacandroid.ui.model.toResultUi
@@ -90,6 +89,6 @@ class EventViewModel(
         try {
             block() to null
         } catch (e: AligulacApiException) {
-            null to RefreshResult.Failed(e, hasCachedData = false).userMessage()
+            null to e.userMessage()
         }
 }
