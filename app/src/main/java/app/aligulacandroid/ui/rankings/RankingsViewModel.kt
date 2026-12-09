@@ -2,10 +2,10 @@ package app.aligulacandroid.ui.rankings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.aligulacandroid.data.db.PeriodEntity
 import app.aligulacandroid.data.repository.AligulacRepository
 import app.aligulacandroid.data.repository.PageSize
 import app.aligulacandroid.data.repository.RankingFilter
+import app.aligulacandroid.domain.Period
 import app.aligulacandroid.ui.model.RankingRowUi
 import app.aligulacandroid.ui.model.toUi
 import app.aligulacandroid.ui.model.userMessage
@@ -29,7 +29,7 @@ data class RankingsUiState(
     val rows: List<RankingRowUi> = emptyList(),
     /** Length of the list server-side, once known. */
     val total: Int? = null,
-    val period: PeriodEntity? = null,
+    val period: Period? = null,
     val refreshing: Boolean = false,
     val loadingMore: Boolean = false,
 )

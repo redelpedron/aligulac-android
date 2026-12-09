@@ -95,7 +95,6 @@ class ArchitectureTest {
         "ui/model/UiModels.kt -> data.db.TeamMemberEntity",
         "ui/model/UiModels.kt -> data.db.TeamRankingEntryEntity",
         "ui/predict/PredictModels.kt -> data.api.GroupPredictionDto",
-        "ui/rankings/RankingsViewModel.kt -> data.db.PeriodEntity",
         "ui/search/SearchViewModel.kt -> data.api.SearchResultDto",
         )
     }
