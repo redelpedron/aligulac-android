@@ -7,10 +7,10 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-// Release signing comes from environment variables that CI fills from GitHub Actions secrets
-// (README, "Signing and keys"); no keystore or password lives in the repo. If any of the four is
-// missing, e.g. on a developer machine, the release build is left unsigned and the debug build,
-// lint and unit tests are unaffected. CI checks the secrets up front so it never ships that.
+// Release signing comes from environment variables that CI fills from GitHub Actions secrets;
+// no keystore or password lives in the repo. If any of the four is missing, e.g. on a developer
+// machine, the release build is left unsigned and the debug build, lint and unit tests are
+// unaffected. CI checks the secrets up front so it never ships that.
 val releaseSigning: Map<String, String>? =
     listOf("KEYSTORE_FILE", "KEYSTORE_PASSWORD", "KEY_ALIAS", "KEY_PASSWORD")
         .associateWith { providers.environmentVariable(it).orNull.orEmpty() }

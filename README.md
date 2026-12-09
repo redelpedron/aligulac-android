@@ -7,49 +7,6 @@ Android 17 (API 37) only. Built exclusively by GitHub Actions.
 Three themes, switched with the theme button in the top bar (it cycles through them):
 light, dark (the default) and OLED, which is dark on true black.
 
-## Signing and keys
-
-Release APKs are signed in CI with a keystore that is **not** in the repo. The workflow reads
-four GitHub Actions secrets (Settings > Secrets and variables > Actions > New repository secret):
-
-| Secret | Value |
-|---|---|
-| `KEYSTORE_BASE64` | The keystore file, base64-encoded |
-| `KEYSTORE_PASSWORD` | Keystore password |
-| `KEY_ALIAS` | Alias of the signing key inside the keystore |
-| `KEY_PASSWORD` | Password of that key (often the same as the keystore password) |
-
-Encode the keystore (the output file is git-ignored; paste its contents into the secret):
-
-```sh
-base64 -w0 release.jks > keystore.b64          # Linux
-base64 -i release.jks | tr -d '\n' > keystore.b64   # macOS
-```
-
-PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("release.jks"))`.
-With the GitHub CLI: `gh secret set KEYSTORE_BASE64 < keystore.b64`, then
-`gh secret set KEYSTORE_PASSWORD`, `gh secret set KEY_ALIAS` and `gh secret set KEY_PASSWORD`
-(each prompts for the value). `keytool -list -keystore release.jks` shows the alias.
-
-If a secret is missing, the **Prepare release keystore** step fails and names it.
-
-- Keep a copy of the keystore and its passwords somewhere safe. If they are lost, or the key is
-  ever replaced, the next build won't install over the installed app; you'd have to uninstall
-  first, which also clears the local cache and favourites.
-- To sign a release build on your own machine, export `KEYSTORE_FILE` (path to the keystore),
-  `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` before `./gradlew assembleRelease`.
-  Without them the release build is unsigned; debug builds and tests don't need them.
-- `ALIGULAC_TOKEN` is empty: the Aligulac NG API needs no key for reads. The legacy
-  20-character key is kept as `ALIGULAC_LEGACY_API_KEY` but not sent, because the NG API
-  only accepts `alg:` bearer tokens. Both live in `app/build.gradle.kts`.
-
-## Getting an APK
-
-- Every push builds; download the APK from the run's **Artifacts** section.
-- Push a tag such as `v0.1.0` to also publish a GitHub Release with the APK attached.
-
-`versionCode` is the workflow run number, so each new build installs over the previous one.
-
 ## Toolchain
 
 | | |

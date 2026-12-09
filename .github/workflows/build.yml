@@ -40,7 +40,7 @@ jobs:
           echo "VERSION_NAME=$name" >> "$GITHUB_ENV"
           echo "VERSION_CODE=$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
 
-      # Signing material comes from repository secrets (README, "Signing and keys"). Checked here
+      # Signing material comes from repository secrets. Checked here
       # so a missing secret fails with a clear message instead of an unsigned APK that the
       # collect step below can't find.
       - name: Prepare release keystore
