@@ -15,6 +15,7 @@ import app.aligulacandroid.data.db.RankingEntryEntity
 import app.aligulacandroid.data.db.TeamEntity
 import app.aligulacandroid.data.db.TeamMemberEntity
 import app.aligulacandroid.data.db.TeamRankingEntryEntity
+import app.aligulacandroid.domain.Period
 import app.aligulacandroid.domain.RatingScale
 
 /**
@@ -27,6 +28,8 @@ internal fun generationOf(periodId: Int, numGames: Int?, needsRecompute: Boolean
 internal fun PeriodDto.generation(): String = generationOf(id, numGames, needsRecompute)
 
 internal fun PeriodEntity.generation(): String = generationOf(id, numGames, needsRecompute)
+
+internal fun PeriodEntity.toDomain() = Period(id = id, startDate = startDate, endDate = endDate)
 
 internal fun PeriodDto.toEntity(fetchedAt: Long) = PeriodEntity(
     id = id,

@@ -18,7 +18,6 @@ import app.aligulacandroid.data.cache.SingleFlight
 import app.aligulacandroid.data.db.CacheDao
 import app.aligulacandroid.data.db.CacheEntryEntity
 import app.aligulacandroid.data.db.MatchEntity
-import app.aligulacandroid.data.db.PeriodEntity
 import app.aligulacandroid.data.db.PlayerEntity
 import app.aligulacandroid.data.db.RankingEntryEntity
 import app.aligulacandroid.data.db.ResponseCacheEntity
@@ -26,6 +25,7 @@ import app.aligulacandroid.data.db.TeamEntity
 import app.aligulacandroid.data.db.TeamMemberEntity
 import app.aligulacandroid.data.db.TeamRankingEntryEntity
 import app.aligulacandroid.domain.EnteredResult
+import app.aligulacandroid.domain.Period
 import app.aligulacandroid.domain.PredictionFormat
 import app.aligulacandroid.domain.RemoteDataException
 import app.aligulacandroid.domain.TeamSort
@@ -34,6 +34,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 
@@ -79,7 +80,7 @@ class AligulacRepository(
 
     // --- Observing ---
 
-    fun observeLatestPeriod(): Flow<PeriodEntity?> = dao.observeLatestPeriod()
+    fun observeLatestPeriod(): Flow<Period?> = dao.observeLatestPeriod().map { it?.toDomain() }
 
     fun observeRankings(filter: RankingFilter): Flow<List<RankingEntryEntity>> = dao.observeRankings(filter.key)
 
