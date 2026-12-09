@@ -9,7 +9,6 @@ import app.aligulacandroid.ui.model.HeadToHeadUi
 import app.aligulacandroid.ui.model.MatchPredictionUi
 import app.aligulacandroid.ui.model.PlayerMatchUi
 import app.aligulacandroid.ui.model.toUi
-import app.aligulacandroid.data.repository.toEntity
 import app.aligulacandroid.ui.model.userMessage
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -61,7 +60,7 @@ class HeadToHeadViewModel(
                 mutableState.update {
                     it.copy(
                         loadingMore = false,
-                        moreMatches = it.moreMatches + page.data.map { m -> m.toEntity(fetchedAt = 0).toUi(playerA) },
+                        moreMatches = it.moreMatches + page.data.map { m -> m.toUi(playerA) },
                         nextPage = page.page.nextPageQuery(),
                     )
                 }
