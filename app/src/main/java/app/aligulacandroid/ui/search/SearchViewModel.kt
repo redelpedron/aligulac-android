@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import app.aligulacandroid.data.api.AligulacApiException
 import app.aligulacandroid.data.api.SearchResultDto
 import app.aligulacandroid.data.repository.AligulacRepository
-import app.aligulacandroid.data.repository.RefreshResult
 import app.aligulacandroid.data.settings.Favourite
 import app.aligulacandroid.data.settings.FavouritesRepository
 import app.aligulacandroid.ui.model.userMessage
@@ -59,7 +58,7 @@ class SearchViewModel(
                     try {
                         outcome.value = Outcome(result = repository.search(q))
                     } catch (e: AligulacApiException) {
-                        outcome.value = Outcome(error = RefreshResult.Failed(e, hasCachedData = false).userMessage())
+                        outcome.value = Outcome(error = e.userMessage())
                     } finally {
                         searching.value = false
                     }

@@ -359,11 +359,14 @@ fun EventDto.toUi() = EventUi(
 /** One line for a snackbar; null when there's nothing worth telling the user. */
 fun RefreshResult.userMessage(): String? {
     if (this !is RefreshResult.Failed) return null
-    val reason = when (val e = error) {
-        is AligulacApiException.RateLimited -> "Aligulac asked us to slow down (retry in ${e.retryAfterSeconds}s)"
-        is AligulacApiException.Network -> "No connection to Aligulac"
-        is AligulacApiException.Http -> "Aligulac returned an error (${e.status})"
-        is AligulacApiException.Malformed -> "Unexpected response from Aligulac"
-    }
+    val reason = error.userMessage()
     return if (hasCachedData) "$reason · showing saved data" else reason
+}
+
+/** Why a request to Aligulac failed, as one line for the screen. */
+fun AligulacApiException.userMessage(): String = when (this) {
+    is AligulacApiException.RateLimited -> "Aligulac asked us to slow down (retry in ${retryAfterSeconds}s)"
+    is AligulacApiException.Network -> "No connection to Aligulac"
+    is AligulacApiException.Http -> "Aligulac returned an error ($status)"
+    is AligulacApiException.Malformed -> "Unexpected response from Aligulac"
 }

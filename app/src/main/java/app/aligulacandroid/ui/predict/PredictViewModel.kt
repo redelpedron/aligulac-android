@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import app.aligulacandroid.data.api.AligulacApiException
 import app.aligulacandroid.data.api.EnteredResult
 import app.aligulacandroid.data.repository.AligulacRepository
-import app.aligulacandroid.data.repository.RefreshResult
 import app.aligulacandroid.ui.model.userMessage
 import app.aligulacandroid.ui.picker.PickedPlayer
 import kotlinx.coroutines.Job
@@ -91,9 +90,7 @@ class PredictViewModel(private val repository: AligulacRepository) : ViewModel()
                     .toUi(current.mode, current.results)
                 mutableState.update { it.copy(predicting = false, result = result) }
             } catch (e: AligulacApiException) {
-                mutableState.update {
-                    it.copy(predicting = false, error = RefreshResult.Failed(e, hasCachedData = false).userMessage())
-                }
+                mutableState.update { it.copy(predicting = false, error = e.userMessage()) }
             }
         }
     }
