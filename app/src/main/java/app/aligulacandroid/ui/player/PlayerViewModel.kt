@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.aligulacandroid.data.repository.AligulacRepository
 import app.aligulacandroid.data.repository.PageSize
 import app.aligulacandroid.data.repository.RefreshResult
+import app.aligulacandroid.data.repository.hasData
 import app.aligulacandroid.data.settings.Favourite
 import app.aligulacandroid.data.settings.FavouritesRepository
 import app.aligulacandroid.ui.model.PlayerHeaderUi
@@ -86,8 +87,12 @@ class PlayerViewModel(
         viewModelScope.launch {
             loadingMore.value = true
             try {
-                report(repository.refreshPlayerMatches(playerId, page = pages.value, force = false))
-                pages.value += 1
+                val result = repository.refreshPlayerMatches(playerId, page = pages.value, force = false)
+                report(result)
+                // Count the page only once its rows are cached. Counting a page that failed with
+                // nothing stored would leave fewer rows than `pages` asks for, and the size check
+                // above would then refuse every later attempt, so scrolling down could never retry.
+                if (result.hasData) pages.value += 1
             } finally {
                 loadingMore.value = false
             }
