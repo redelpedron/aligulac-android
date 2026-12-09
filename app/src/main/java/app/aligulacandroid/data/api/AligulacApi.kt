@@ -188,7 +188,8 @@ class AligulacApi(
         private const val DEFAULT_RETRY_AFTER_SECONDS = 60L
 
         // Spaces as %20 rather than '+'; commas left readable (legal in a query, used by CSV params).
+        // The charset-name overload on purpose: the Charset overload is API 33+ and this app runs on 24+.
         private fun encode(value: String): String =
-            URLEncoder.encode(value, Charsets.UTF_8).replace("+", "%20").replace("%2C", ",")
+            URLEncoder.encode(value, "UTF-8").replace("+", "%20").replace("%2C", ",")
     }
 }

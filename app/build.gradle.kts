@@ -30,7 +30,9 @@ android {
     defaultConfig {
         // Changing applicationId later means a fresh install and a lost cache.
         applicationId = "app.aligulacandroid"
-        minSdk = 37
+        // 24 is what the AndroidX/Compose releases pinned in libs.versions.toml require. Bumping
+        // them can raise the floor; the build then fails and names the library.
+        minSdk = 24
         targetSdk = 37
         versionCode = providers.environmentVariable("VERSION_CODE").map { it.toInt() }.getOrElse(1)
         versionName = providers.environmentVariable("VERSION_NAME").getOrElse("0.1.0-dev")
@@ -68,6 +70,8 @@ android {
         // D8/R8 is known to accept for Android.
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
+        // java.time (LocalDate, Instant, ZoneId) is only in the platform from API 26.
+        isCoreLibraryDesugaringEnabled = true
     }
 
     buildFeatures {
@@ -100,6 +104,8 @@ dependencies {
     implementation(libs.androidx.room3.runtime)
     implementation(libs.androidx.sqlite.framework)
     ksp(libs.androidx.room3.compiler)
+
+    coreLibraryDesugaring(libs.desugar.jdk.libs)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
 

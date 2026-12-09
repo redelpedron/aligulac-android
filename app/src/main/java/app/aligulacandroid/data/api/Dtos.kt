@@ -33,11 +33,12 @@ data class PageMeta(
  */
 fun PageMeta.nextPageQuery(): Map<String, String>? {
     val query = next?.substringAfter('?', "")?.takeIf { it.isNotEmpty() } ?: return null
+    // The charset-name overload on purpose: the Charset overload is API 33+ and this app runs on 24+.
     return query.split('&')
         .mapNotNull { part ->
-            val name = URLDecoder.decode(part.substringBefore('='), Charsets.UTF_8)
+            val name = URLDecoder.decode(part.substringBefore('='), "UTF-8")
             if (name.isEmpty() || name == "limit") null
-            else name to URLDecoder.decode(part.substringAfter('=', ""), Charsets.UTF_8)
+            else name to URLDecoder.decode(part.substringAfter('=', ""), "UTF-8")
         }
         .toMap()
         .takeIf { it.isNotEmpty() }
