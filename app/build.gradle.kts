@@ -19,10 +19,6 @@ val releaseSigning: Map<String, String>? =
 // Aligulac NG bearer token (`alg:...`) for higher rate limits. None issued yet; reads are anonymous.
 val aligulacToken = ""
 
-// Legacy Aligulac API key. Kept for reference only: the NG API does not accept it, and sending
-// it as a bearer token would get public reads rejected.
-val aligulacLegacyApiKey = "0ovLW3I9JlqiMt4aae94"
-
 android {
     namespace = "app.aligulacandroid"
     compileSdk = 37
@@ -39,7 +35,6 @@ android {
 
         buildConfigField("String", "ALIGULAC_API_BASE", "\"https://api.aligulac.com/v1/\"")
         buildConfigField("String", "ALIGULAC_TOKEN", "\"$aligulacToken\"")
-        buildConfigField("String", "ALIGULAC_LEGACY_API_KEY", "\"$aligulacLegacyApiKey\"")
     }
 
     signingConfigs {
