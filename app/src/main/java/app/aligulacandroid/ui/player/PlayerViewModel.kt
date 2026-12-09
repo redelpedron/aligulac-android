@@ -2,8 +2,8 @@ package app.aligulacandroid.ui.player
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.aligulacandroid.data.api.AligulacApi
 import app.aligulacandroid.data.repository.AligulacRepository
+import app.aligulacandroid.data.repository.PageSize
 import app.aligulacandroid.data.repository.RefreshResult
 import app.aligulacandroid.data.settings.Favourite
 import app.aligulacandroid.data.settings.FavouritesRepository
@@ -116,6 +116,6 @@ class PlayerViewModel(
     }
 
     private companion object {
-        const val PAGE_SIZE = AligulacApi.DEFAULT_PAGE_SIZE
+        const val PAGE_SIZE = PageSize.PLAYER_MATCHES
     }
 }

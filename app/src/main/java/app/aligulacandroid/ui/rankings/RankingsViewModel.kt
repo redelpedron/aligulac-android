@@ -2,9 +2,9 @@ package app.aligulacandroid.ui.rankings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.aligulacandroid.data.api.AligulacApi
 import app.aligulacandroid.data.db.PeriodEntity
 import app.aligulacandroid.data.repository.AligulacRepository
+import app.aligulacandroid.data.repository.PageSize
 import app.aligulacandroid.data.repository.RankingFilter
 import app.aligulacandroid.ui.model.RankingRowUi
 import app.aligulacandroid.ui.model.toUi
@@ -100,6 +100,6 @@ class RankingsViewModel(private val repository: AligulacRepository) : ViewModel(
     }
 
     private companion object {
-        const val PAGE_SIZE = AligulacApi.RANKINGS_PAGE_SIZE
+        const val PAGE_SIZE = PageSize.RANKINGS
     }
 }

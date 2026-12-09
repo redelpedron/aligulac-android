@@ -2,9 +2,9 @@ package app.aligulacandroid.ui.teams
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.aligulacandroid.data.api.AligulacApi
 import app.aligulacandroid.data.api.TeamSort
 import app.aligulacandroid.data.repository.AligulacRepository
+import app.aligulacandroid.data.repository.PageSize
 import app.aligulacandroid.ui.model.TeamRowUi
 import app.aligulacandroid.ui.model.toTeamRows
 import app.aligulacandroid.ui.model.userMessage
@@ -89,6 +89,6 @@ class TeamRankingsViewModel(private val repository: AligulacRepository) : ViewMo
     }
 
     private companion object {
-        const val PAGE_SIZE = AligulacApi.DEFAULT_PAGE_SIZE
+        const val PAGE_SIZE = PageSize.TEAMS
     }
 }
