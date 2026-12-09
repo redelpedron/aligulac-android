@@ -1,5 +1,9 @@
 package app.aligulacandroid.data.api
 
+import app.aligulacandroid.domain.EnteredResult
+import app.aligulacandroid.domain.PredictionFormat
+import app.aligulacandroid.domain.TeamSort
+
 /** What the cache layer needs from the API; [AligulacApi] is the real one, tests use fakes. */
 interface AligulacSource {
     suspend fun latestPeriod(): PeriodDto

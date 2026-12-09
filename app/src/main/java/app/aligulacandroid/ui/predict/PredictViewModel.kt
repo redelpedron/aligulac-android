@@ -3,8 +3,8 @@ package app.aligulacandroid.ui.predict
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.aligulacandroid.data.api.AligulacApiException
-import app.aligulacandroid.data.api.EnteredResult
 import app.aligulacandroid.data.repository.AligulacRepository
+import app.aligulacandroid.domain.EnteredResult
 import app.aligulacandroid.ui.model.userMessage
 import app.aligulacandroid.ui.picker.PickedPlayer
 import kotlinx.coroutines.Job

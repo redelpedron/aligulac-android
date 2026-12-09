@@ -1,5 +1,8 @@
 package app.aligulacandroid.data.api
 
+import app.aligulacandroid.domain.EnteredResult
+import app.aligulacandroid.domain.PredictionFormat
+import app.aligulacandroid.domain.TeamSort
 import java.io.IOException
 import java.net.URLEncoder
 import kotlinx.serialization.DeserializationStrategy

@@ -1,8 +1,8 @@
 package app.aligulacandroid.ui.predict
 
 import app.aligulacandroid.data.api.AligulacJson
-import app.aligulacandroid.data.api.EnteredResult
 import app.aligulacandroid.data.api.GroupPredictionDto
+import app.aligulacandroid.domain.EnteredResult
 import app.aligulacandroid.ui.picker.PickedPlayer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
