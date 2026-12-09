@@ -1,5 +1,6 @@
 package app.aligulacandroid.data.api
 
+import app.aligulacandroid.domain.RemoteDataException
 import java.io.IOException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -109,9 +110,9 @@ class AligulacApiTest {
         try {
             api(transport).player(999_999)
             fail("expected Http")
-        } catch (e: AligulacApiException.Http) {
+        } catch (e: RemoteDataException.Http) {
             assertEquals(404, e.status)
-            assertEquals("Not Found", e.problem?.title)
+            assertEquals("Not Found", e.title)
         }
     }
 
@@ -126,13 +127,13 @@ class AligulacApiTest {
         try {
             api.latestPeriod()
             fail("expected RateLimited")
-        } catch (e: AligulacApiException.RateLimited) {
+        } catch (e: RemoteDataException.RateLimited) {
             assertEquals(45L, e.retryAfterSeconds)
         }
         try {
             api.latestPeriod()
             fail("expected RateLimited without a second request")
-        } catch (e: AligulacApiException.RateLimited) {
+        } catch (e: RemoteDataException.RateLimited) {
             assertEquals(1, transport.requests.size)
         }
     }
@@ -143,7 +144,7 @@ class AligulacApiTest {
         try {
             api(transport).latestPeriod()
             fail("expected RateLimited")
-        } catch (e: AligulacApiException.RateLimited) {
+        } catch (e: RemoteDataException.RateLimited) {
             assertEquals(30L, e.retryAfterSeconds)
         }
     }
@@ -154,7 +155,7 @@ class AligulacApiTest {
         try {
             api(transport).latestPeriod()
             fail("expected Malformed")
-        } catch (e: AligulacApiException.Malformed) {
+        } catch (e: RemoteDataException.Malformed) {
             assertTrue(e.message!!.startsWith("Unexpected response"))
         }
     }
@@ -165,7 +166,7 @@ class AligulacApiTest {
         try {
             api(transport).latestPeriod()
             fail("expected Network")
-        } catch (e: AligulacApiException.Network) {
+        } catch (e: RemoteDataException.Network) {
             assertTrue(e.cause is IOException)
         }
     }

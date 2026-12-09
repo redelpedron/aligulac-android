@@ -2,9 +2,9 @@ package app.aligulacandroid.ui.predict
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.aligulacandroid.data.api.AligulacApiException
 import app.aligulacandroid.data.repository.AligulacRepository
 import app.aligulacandroid.domain.EnteredResult
+import app.aligulacandroid.domain.RemoteDataException
 import app.aligulacandroid.ui.model.userMessage
 import app.aligulacandroid.ui.picker.PickedPlayer
 import kotlinx.coroutines.Job
@@ -89,7 +89,7 @@ class PredictViewModel(private val repository: AligulacRepository) : ViewModel()
                 val result = repository.predictGroup(format, players, current.bestOf, current.results)
                     .toUi(current.mode, current.results)
                 mutableState.update { it.copy(predicting = false, result = result) }
-            } catch (e: AligulacApiException) {
+            } catch (e: RemoteDataException) {
                 mutableState.update { it.copy(predicting = false, error = e.userMessage()) }
             }
         }

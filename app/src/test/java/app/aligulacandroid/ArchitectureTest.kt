@@ -80,12 +80,8 @@ class ArchitectureTest {
         const val APP = "app.aligulacandroid"
 
         val KNOWN_LEAKS = setOf(
-        "ui/calendar/CalendarViewModel.kt -> data.api.AligulacApiException",
-        "ui/event/EventViewModel.kt -> data.api.AligulacApiException",
         "ui/event/EventViewModel.kt -> data.api.nextPageQuery",
-        "ui/h2h/HeadToHeadViewModel.kt -> data.api.AligulacApiException",
         "ui/h2h/HeadToHeadViewModel.kt -> data.api.nextPageQuery",
-        "ui/model/UiModels.kt -> data.api.AligulacApiException",
         "ui/model/UiModels.kt -> data.api.EventDto",
         "ui/model/UiModels.kt -> data.api.H2HPlayerDto",
         "ui/model/UiModels.kt -> data.api.HeadToHeadDto",
@@ -99,10 +95,7 @@ class ArchitectureTest {
         "ui/model/UiModels.kt -> data.db.TeamMemberEntity",
         "ui/model/UiModels.kt -> data.db.TeamRankingEntryEntity",
         "ui/predict/PredictModels.kt -> data.api.GroupPredictionDto",
-        "ui/predict/PredictViewModel.kt -> data.api.AligulacApiException",
         "ui/rankings/RankingsViewModel.kt -> data.db.PeriodEntity",
-        "ui/results/ResultsViewModel.kt -> data.api.AligulacApiException",
-        "ui/search/SearchViewModel.kt -> data.api.AligulacApiException",
         "ui/search/SearchViewModel.kt -> data.api.SearchResultDto",
         )
     }

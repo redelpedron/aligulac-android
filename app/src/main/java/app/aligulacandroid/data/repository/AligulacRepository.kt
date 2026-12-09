@@ -1,6 +1,5 @@
 package app.aligulacandroid.data.repository
 
-import app.aligulacandroid.data.api.AligulacApiException
 import app.aligulacandroid.data.api.AligulacJson
 import app.aligulacandroid.data.api.AligulacSource
 import app.aligulacandroid.data.api.EventDto
@@ -28,6 +27,7 @@ import app.aligulacandroid.data.db.TeamMemberEntity
 import app.aligulacandroid.data.db.TeamRankingEntryEntity
 import app.aligulacandroid.domain.EnteredResult
 import app.aligulacandroid.domain.PredictionFormat
+import app.aligulacandroid.domain.RemoteDataException
 import app.aligulacandroid.domain.TeamSort
 import java.time.Instant
 import java.time.LocalDate
@@ -53,7 +53,7 @@ sealed interface RefreshResult {
     data object Updated : RefreshResult
 
     /** The request failed; [hasCachedData] says whether older data is still on screen. */
-    data class Failed(val error: AligulacApiException, val hasCachedData: Boolean) : RefreshResult
+    data class Failed(val error: RemoteDataException, val hasCachedData: Boolean) : RefreshResult
 }
 
 /** Whether the data this refresh was for is in the cache now, fresh or stale. */
@@ -272,7 +272,7 @@ class AligulacRepository(
 
     /**
      * Head-to-head record and the 50 most recent meetings, cached like a player's match list.
-     * Throws [AligulacApiException] only when nothing is cached to fall back on.
+     * Throws [RemoteDataException] only when nothing is cached to fall back on.
      */
     suspend fun headToHead(
         playerA: Int,
@@ -358,7 +358,7 @@ class AligulacRepository(
         try {
             block()
             RefreshResult.Updated
-        } catch (e: AligulacApiException) {
+        } catch (e: RemoteDataException) {
             RefreshResult.Failed(e, hasCachedData)
         }
 
@@ -381,7 +381,7 @@ class AligulacRepository(
             val fresh = fetch()
             dao.upsertResponse(ResponseCacheEntity(key, json.encodeToString(serializer, fresh), now(), generation))
             fresh
-        } catch (e: AligulacApiException) {
+        } catch (e: RemoteDataException) {
             cachedValue ?: throw e
         }
     }

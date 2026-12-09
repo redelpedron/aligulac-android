@@ -2,9 +2,9 @@ package app.aligulacandroid.ui.h2h
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.aligulacandroid.data.api.AligulacApiException
 import app.aligulacandroid.data.api.nextPageQuery
 import app.aligulacandroid.data.repository.AligulacRepository
+import app.aligulacandroid.domain.RemoteDataException
 import app.aligulacandroid.ui.model.HeadToHeadUi
 import app.aligulacandroid.ui.model.MatchPredictionUi
 import app.aligulacandroid.ui.model.PlayerMatchUi
@@ -64,7 +64,7 @@ class HeadToHeadViewModel(
                         nextPage = page.page.nextPageQuery(),
                     )
                 }
-            } catch (e: AligulacApiException) {
+            } catch (e: RemoteDataException) {
                 mutableState.update { it.copy(loadingMore = false, error = e.userMessage()) }
             }
         }
@@ -89,7 +89,7 @@ class HeadToHeadViewModel(
                         nextPage = dto.page.nextPageQuery(),
                     )
                 }
-            } catch (e: AligulacApiException) {
+            } catch (e: RemoteDataException) {
                 mutableState.update { it.copy(loading = false, error = e.userMessage()) }
             }
         }
@@ -102,7 +102,7 @@ class HeadToHeadViewModel(
             try {
                 val prediction = repository.predictMatch(playerA, playerB, bestOf).toUi(bestOf)
                 mutableState.update { it.copy(predicting = false, prediction = prediction) }
-            } catch (e: AligulacApiException) {
+            } catch (e: RemoteDataException) {
                 mutableState.update { it.copy(predicting = false, prediction = null, predictionError = e.userMessage()) }
             }
         }

@@ -2,11 +2,11 @@ package app.aligulacandroid.ui.search
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.aligulacandroid.data.api.AligulacApiException
 import app.aligulacandroid.data.api.SearchResultDto
 import app.aligulacandroid.data.repository.AligulacRepository
 import app.aligulacandroid.data.settings.Favourite
 import app.aligulacandroid.data.settings.FavouritesRepository
+import app.aligulacandroid.domain.RemoteDataException
 import app.aligulacandroid.ui.model.userMessage
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -57,7 +57,7 @@ class SearchViewModel(
                     searching.value = true
                     try {
                         outcome.value = Outcome(result = repository.search(q))
-                    } catch (e: AligulacApiException) {
+                    } catch (e: RemoteDataException) {
                         outcome.value = Outcome(error = e.userMessage())
                     } finally {
                         searching.value = false

@@ -1,8 +1,8 @@
 package app.aligulacandroid.data.calendar
 
-import app.aligulacandroid.data.api.AligulacApiException
 import app.aligulacandroid.data.api.HttpResponse
 import app.aligulacandroid.data.api.HttpTransport
+import app.aligulacandroid.domain.RemoteDataException
 import java.io.IOException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -37,7 +37,7 @@ class TlCalendarSourceTest {
     fun nonSuccessStatusIsAnHttpError() {
         val transport = FakeTransport { HttpResponse(503, emptyMap(), "busy") }
 
-        val e = assertThrows(AligulacApiException.Http::class.java) {
+        val e = assertThrows(RemoteDataException.Http::class.java) {
             runBlocking { TlCalendarSource(transport, "test").fetch() }
         }
 
@@ -48,7 +48,7 @@ class TlCalendarSourceTest {
     fun ioFailureIsANetworkError() {
         val transport = FakeTransport { throw IOException("offline") }
 
-        assertThrows(AligulacApiException.Network::class.java) {
+        assertThrows(RemoteDataException.Network::class.java) {
             runBlocking { TlCalendarSource(transport, "test").fetch() }
         }
     }

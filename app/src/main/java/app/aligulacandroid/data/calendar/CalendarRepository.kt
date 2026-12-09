@@ -1,9 +1,9 @@
 package app.aligulacandroid.data.calendar
 
-import app.aligulacandroid.data.api.AligulacApiException
 import app.aligulacandroid.data.cache.CachePolicies
 import app.aligulacandroid.data.db.CacheDao
 import app.aligulacandroid.data.db.ResponseCacheEntity
+import app.aligulacandroid.domain.RemoteDataException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -14,7 +14,7 @@ import kotlinx.coroutines.sync.withLock
 data class CalendarFeed(
     val events: List<CalendarEvent>,
     val fetchedAt: Long,
-    val refreshError: AligulacApiException? = null,
+    val refreshError: RemoteDataException? = null,
 )
 
 /**
@@ -50,7 +50,7 @@ class CalendarRepository(
             val now = clock()
             dao.upsertResponse(ResponseCacheEntity(KEY, body, now, null))
             CalendarFeed(events, now)
-        } catch (e: AligulacApiException) {
+        } catch (e: RemoteDataException) {
             if (cached != null && cachedEvents != null) CalendarFeed(cachedEvents, cached.fetchedAt, e) else throw e
         }
     }
