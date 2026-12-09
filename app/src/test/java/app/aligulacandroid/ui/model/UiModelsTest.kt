@@ -16,6 +16,7 @@ import app.aligulacandroid.data.db.RankingEntryEntity
 import app.aligulacandroid.data.db.TeamMemberEntity
 import app.aligulacandroid.data.db.TeamRankingEntryEntity
 import app.aligulacandroid.data.repository.RefreshResult
+import app.aligulacandroid.data.repository.toEntity
 import app.aligulacandroid.domain.Display
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -168,6 +169,18 @@ class UiModelsTest {
         assertEquals(0, first.ownScore) // Maru lost 0-1
         assertFalse(first.won)
         assertEquals("Serral", first.opponentTag)
+    }
+
+    @Test
+    fun matchesMapTheSameFromTheWireAsFromTheCache() {
+        val raw = requireNotNull(javaClass.getResource("/fixtures/h2h_49_485.json")).readText()
+        val page = AligulacJson.decodeFromString(HeadToHeadDto.serializer(), raw)
+        assertTrue(page.data.isNotEmpty())
+        for (playerId in listOf(page.playerA.id, page.playerB.id)) {
+            for (match in page.data) {
+                assertEquals(match.toEntity(fetchedAt = 0).toUi(playerId), match.toUi(playerId))
+            }
+        }
     }
 
     @Test

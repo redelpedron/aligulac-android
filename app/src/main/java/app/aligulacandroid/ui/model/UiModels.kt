@@ -16,7 +16,6 @@ import app.aligulacandroid.data.db.TeamRankingEntryEntity
 import app.aligulacandroid.data.repository.RefreshResult
 import app.aligulacandroid.domain.Display
 import app.aligulacandroid.domain.RatingScale
-import app.aligulacandroid.data.repository.toEntity
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -125,6 +124,32 @@ fun MatchEntity.toUi(playerId: Int): PlayerMatchUi {
         opponentRace = if (isA) rcb else rca,
         opponentFlag = Display.flag(if (isA) plbCountry else plaCountry),
         event = eventName,
+        offline = offline,
+    )
+}
+
+/**
+ * The same view as [MatchEntity.toUi], straight from the wire model, for pages that are not kept
+ * as match rows (head-to-head). The two must agree; UiModelsTest checks that on a real response.
+ */
+fun MatchDto.toUi(playerId: Int): PlayerMatchUi {
+    val isA = pla.id == playerId
+    val own = if (isA) sca else scb
+    val opp = if (isA) scb else sca
+    val opponent = if (isA) plb else pla
+    return PlayerMatchUi(
+        matchId = id,
+        date = date,
+        ownScore = own,
+        opponentScore = opp,
+        won = own > opp,
+        ownRace = if (isA) rca else rcb,
+        opponentId = opponent.id,
+        opponentTag = opponent.tag,
+        // The race actually played in this match, not the opponent's listed race.
+        opponentRace = if (isA) rcb else rca,
+        opponentFlag = Display.flag(opponent.country),
+        event = eventobj?.fullname,
         offline = offline,
     )
 }
@@ -249,7 +274,7 @@ fun HeadToHeadDto.toUi() = HeadToHeadUi(
     matchesB = summary.matchesB,
     gamesA = summary.gamesA,
     gamesB = summary.gamesB,
-    matches = data.map { it.toEntity(fetchedAt = 0).toUi(playerA.id) },
+    matches = data.map { it.toUi(playerA.id) },
     totalMatches = page.total ?: data.size,
 )
 
