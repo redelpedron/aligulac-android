@@ -3,11 +3,7 @@ package app.aligulacandroid.data.cache
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 
 /**
  * Collapses concurrent calls with the same key into one execution; every caller gets its result.
@@ -16,22 +12,32 @@ import kotlinx.coroutines.withContext
  * cancel a fetch that others are waiting on, and the cache still gets filled.
  */
 class SingleFlight<K : Any>(private val scope: CoroutineScope) {
-    private val mutex = Mutex()
+    // Guards itself. Every critical section is one map lookup or removal and never suspends.
     private val inFlight = HashMap<K, Deferred<Any?>>()
 
     @Suppress("UNCHECKED_CAST")
     suspend fun <T> run(key: K, block: suspend () -> T): T {
-        val deferred = mutex.withLock {
-            inFlight.getOrPut(key) { scope.async(start = CoroutineStart.LAZY) { block() } }
+        val deferred = synchronized(inFlight) {
+            inFlight.getOrPut(key) {
+                scope.async(start = CoroutineStart.LAZY) { block() }.also { created ->
+                    // The slot is freed when the work ends, not when a caller leaves. A caller
+                    // cancelled mid-flight must not let the next caller start a duplicate request
+                    // while others are still waiting on this one.
+                    created.invokeOnCompletion { release(key, created) }
+                }
+            }
         }
         try {
             return deferred.await() as T
         } finally {
-            // NonCancellable so a cancelled caller still clears the slot; otherwise a later
-            // caller could be handed this old, completed result.
-            withContext(NonCancellable) {
-                mutex.withLock { if (inFlight[key] === deferred) inFlight.remove(key) }
-            }
+            // Once the work is done, also free the slot here, so a caller that resumes after
+            // completion can never find the old result still registered, whichever of the two
+            // ran first. A caller cancelled while the work is still running leaves it alone.
+            if (deferred.isCompleted) release(key, deferred)
         }
+    }
+
+    private fun release(key: K, deferred: Deferred<*>) {
+        synchronized(inFlight) { if (inFlight[key] === deferred) inFlight.remove(key) }
     }
 }
