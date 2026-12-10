@@ -18,7 +18,6 @@ import app.aligulacandroid.data.cache.SingleFlight
 import app.aligulacandroid.data.db.CacheDao
 import app.aligulacandroid.data.db.CacheEntryEntity
 import app.aligulacandroid.data.db.PlayerEntity
-import app.aligulacandroid.data.db.RankingEntryEntity
 import app.aligulacandroid.data.db.ResponseCacheEntity
 import app.aligulacandroid.data.db.TeamEntity
 import app.aligulacandroid.data.db.TeamMemberEntity
@@ -34,6 +33,7 @@ import app.aligulacandroid.domain.MatchPrediction
 import app.aligulacandroid.domain.PageCursor
 import app.aligulacandroid.domain.Period
 import app.aligulacandroid.domain.PredictionFormat
+import app.aligulacandroid.domain.RankingEntry
 import app.aligulacandroid.domain.RemoteDataException
 import app.aligulacandroid.domain.SearchResults
 import app.aligulacandroid.domain.TeamSort
@@ -90,10 +90,11 @@ class AligulacRepository(
 
     fun observeLatestPeriod(): Flow<Period?> = dao.observeLatestPeriod().map { it?.toDomain() }
 
-    fun observeRankings(filter: RankingFilter): Flow<List<RankingEntryEntity>> = dao.observeRankings(filter.key)
+    fun observeRankings(filter: RankingFilter): Flow<List<RankingEntry>> =
+        dao.observeRankings(filter.key).map { rows -> rows.map { it.toDomain() } }
 
-    /** Bookkeeping of the first page: when the list was fetched and how long it is server-side. */
-    fun observeRankingsInfo(filter: RankingFilter): Flow<CacheEntryEntity?> = dao.observeEntry(rankingsKey(filter, 0))
+    /** How many players the whole list has on the server; known once its first page is cached. */
+    fun observeRankingsTotal(filter: RankingFilter): Flow<Int?> = dao.observeEntry(rankingsKey(filter, 0)).map { it?.total }
 
     fun observePlayer(id: Int): Flow<PlayerEntity?> = dao.observePlayer(id)
 
@@ -102,12 +103,12 @@ class AligulacRepository(
     fun observePlayerMatches(id: Int, limit: Int): Flow<List<Match>> =
         dao.observePlayerMatches(id, limit).map { rows -> rows.map { it.toDomain() } }
 
-    /** Bookkeeping of the first match page, including the player's total match count. */
-    fun observePlayerMatchesInfo(id: Int): Flow<CacheEntryEntity?> = dao.observeEntry(playerMatchesKey(id, 0))
+    /** How many matches the player has in all; known once the first page of matches is cached. */
+    fun observePlayerMatchesTotal(id: Int): Flow<Int?> = dao.observeEntry(playerMatchesKey(id, 0)).map { it?.total }
 
     fun observeTeamRankings(sort: TeamSort): Flow<List<TeamRankingEntryEntity>> = dao.observeTeamRankings(sort.name)
 
-    fun observeTeamRankingsInfo(sort: TeamSort): Flow<CacheEntryEntity?> = dao.observeEntry(teamRankingsKey(sort, 0))
+    fun observeTeamRankingsTotal(sort: TeamSort): Flow<Int?> = dao.observeEntry(teamRankingsKey(sort, 0)).map { it?.total }
 
     fun observeTeam(id: Int): Flow<TeamEntity?> = dao.observeTeam(id)
 

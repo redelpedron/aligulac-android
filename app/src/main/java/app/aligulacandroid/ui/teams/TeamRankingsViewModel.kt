@@ -43,15 +43,15 @@ class TeamRankingsViewModel(private val repository: AligulacRepository) : ViewMo
     val state: StateFlow<TeamRankingsUiState> = combine(
         sort,
         sort.flatMapLatest { repository.observeTeamRankings(it) },
-        sort.flatMapLatest { repository.observeTeamRankingsInfo(it) },
+        sort.flatMapLatest { repository.observeTeamRankingsTotal(it) },
         refreshing,
         loadingMore,
-    ) { sort, rows, info, isRefreshing, isLoadingMore ->
+    ) { sort, rows, total, isRefreshing, isLoadingMore ->
         TeamRankingsUiState(
             sort = sort,
             rows = rows.toTeamRows(),
             storedCount = rows.size,
-            total = info?.total,
+            total = total,
             refreshing = isRefreshing,
             loadingMore = isLoadingMore,
         )

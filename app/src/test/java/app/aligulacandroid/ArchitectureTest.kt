@@ -81,7 +81,6 @@ class ArchitectureTest {
 
         val KNOWN_LEAKS = setOf(
         "ui/model/UiModels.kt -> data.db.PlayerEntity",
-        "ui/model/UiModels.kt -> data.db.RankingEntryEntity",
         "ui/model/UiModels.kt -> data.db.TeamEntity",
         "ui/model/UiModels.kt -> data.db.TeamMemberEntity",
         "ui/model/UiModels.kt -> data.db.TeamRankingEntryEntity",
