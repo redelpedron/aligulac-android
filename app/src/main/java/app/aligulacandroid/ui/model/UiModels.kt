@@ -1,7 +1,5 @@
 package app.aligulacandroid.ui.model
 
-import app.aligulacandroid.data.db.TeamEntity
-import app.aligulacandroid.data.db.TeamRankingEntryEntity
 import app.aligulacandroid.data.repository.RefreshResult
 import app.aligulacandroid.domain.DayResults
 import app.aligulacandroid.domain.Display
@@ -14,7 +12,9 @@ import app.aligulacandroid.domain.Player
 import app.aligulacandroid.domain.RankingEntry
 import app.aligulacandroid.domain.RatingScale
 import app.aligulacandroid.domain.RemoteDataException
+import app.aligulacandroid.domain.Team
 import app.aligulacandroid.domain.TeamMember
+import app.aligulacandroid.domain.TeamStanding
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -141,18 +141,18 @@ data class TeamRowUi(
 )
 
 /** Active teams only, ranked 1..n in the server's order. */
-fun List<TeamRankingEntryEntity>.toTeamRows(): List<TeamRowUi> =
+fun List<TeamStanding>.toTeamRows(): List<TeamRowUi> =
     filter { it.active }.mapIndexed { i, team ->
         TeamRowUi(
             rank = i + 1,
             teamId = team.teamId,
             name = team.name,
             shortName = team.shortName?.takeIf { it != team.name },
-            allKill = team.scoreAk?.let(::formatScore),
-            proleague = team.scorePl?.let(::formatScore),
+            allKill = team.allKillScore?.let(::formatScore),
+            proleague = team.proleagueScore?.let(::formatScore),
             rating = teamRating(team.meanRating, team.smallRoster),
             smallRoster = team.smallRoster,
-            playerCount = team.numPlayers,
+            playerCount = team.playerCount,
         )
     }
 
@@ -168,12 +168,12 @@ data class TeamHeaderUi(
     val disbanded: String?,
 )
 
-fun TeamEntity.toUi() = TeamHeaderUi(
+fun Team.toUi() = TeamHeaderUi(
     id = id,
     name = name,
     shortName = shortName?.takeIf { it != name },
-    allKill = scoreAk?.let(::formatScore),
-    proleague = scorePl?.let(::formatScore),
+    allKill = allKillScore?.let(::formatScore),
+    proleague = proleagueScore?.let(::formatScore),
     rating = teamRating(meanRating, smallRoster),
     smallRoster = smallRoster,
     founded = founded,

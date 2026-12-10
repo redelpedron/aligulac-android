@@ -53,9 +53,11 @@ import app.aligulacandroid.domain.SearchPlayer
 import app.aligulacandroid.domain.SearchResults
 import app.aligulacandroid.domain.SimulatedMatch
 import app.aligulacandroid.domain.StandingRow
+import app.aligulacandroid.domain.Team
 import app.aligulacandroid.domain.TeamMember
 import app.aligulacandroid.domain.TeamOdds
 import app.aligulacandroid.domain.TeamRef
+import app.aligulacandroid.domain.TeamStanding
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 
@@ -69,6 +71,30 @@ internal fun generationOf(periodId: Int, numGames: Int?, needsRecompute: Boolean
 internal fun PeriodDto.generation(): String = generationOf(id, numGames, needsRecompute)
 
 internal fun PeriodEntity.generation(): String = generationOf(id, numGames, needsRecompute)
+
+internal fun TeamEntity.toDomain() = Team(
+    id = id,
+    name = name,
+    shortName = shortName,
+    meanRating = meanRating,
+    smallRoster = smallRoster,
+    allKillScore = scoreAk,
+    proleagueScore = scorePl,
+    founded = founded,
+    disbanded = disbanded,
+)
+
+internal fun TeamRankingEntryEntity.toDomain() = TeamStanding(
+    teamId = teamId,
+    name = name,
+    shortName = shortName,
+    active = active,
+    meanRating = meanRating,
+    smallRoster = smallRoster,
+    allKillScore = scoreAk,
+    proleagueScore = scorePl,
+    playerCount = numPlayers,
+)
 
 internal fun PlayerEntity.toDomain() = Player(
     id = id,
