@@ -44,6 +44,7 @@ import app.aligulacandroid.domain.MatchSide
 import app.aligulacandroid.domain.PageCursor
 import app.aligulacandroid.domain.Period
 import app.aligulacandroid.domain.PredictedPlayer
+import app.aligulacandroid.domain.RankingEntry
 import app.aligulacandroid.domain.RatingScale
 import app.aligulacandroid.domain.RemoteDataException
 import app.aligulacandroid.domain.ScoreOutcome
@@ -66,6 +67,21 @@ internal fun generationOf(periodId: Int, numGames: Int?, needsRecompute: Boolean
 internal fun PeriodDto.generation(): String = generationOf(id, numGames, needsRecompute)
 
 internal fun PeriodEntity.generation(): String = generationOf(id, numGames, needsRecompute)
+
+internal fun RankingEntryEntity.toDomain() = RankingEntry(
+    rank = listRank,
+    playerId = playerId,
+    tag = tag,
+    race = race,
+    country = country,
+    team = teamShortName,
+    displayRating = displayRating,
+    rating = rating,
+    ratingVsP = ratingVsP,
+    ratingVsT = ratingVsT,
+    ratingVsZ = ratingVsZ,
+    ratingDiff = ratingDiff,
+)
 
 internal fun HeadToHeadDto.toDomain() = HeadToHead(
     playerA = playerA.toDomain(),

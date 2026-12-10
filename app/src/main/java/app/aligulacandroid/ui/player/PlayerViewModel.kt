@@ -52,14 +52,14 @@ class PlayerViewModel(
     val state: StateFlow<PlayerUiState> = combine(
         repository.observePlayer(playerId),
         pages.flatMapLatest { repository.observePlayerMatches(playerId, it * PAGE_SIZE) },
-        repository.observePlayerMatchesInfo(playerId),
+        repository.observePlayerMatchesTotal(playerId),
         combine(refreshing, loadingMore) { a, b -> a to b },
         favourites.isFavourite(Favourite.Kind.PLAYER, playerId),
-    ) { player, matches, info, (isRefreshing, isLoadingMore), isFavourite ->
+    ) { player, matches, total, (isRefreshing, isLoadingMore), isFavourite ->
         PlayerUiState(
             player = player?.toUi(),
             matches = matches.map { it.toUi(playerId) },
-            totalMatches = info?.total,
+            totalMatches = total,
             refreshing = isRefreshing,
             loadingMore = isLoadingMore,
             isFavourite = isFavourite,

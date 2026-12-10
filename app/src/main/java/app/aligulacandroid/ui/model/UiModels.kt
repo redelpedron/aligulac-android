@@ -1,7 +1,6 @@
 package app.aligulacandroid.ui.model
 
 import app.aligulacandroid.data.db.PlayerEntity
-import app.aligulacandroid.data.db.RankingEntryEntity
 import app.aligulacandroid.data.db.TeamEntity
 import app.aligulacandroid.data.db.TeamMemberEntity
 import app.aligulacandroid.data.db.TeamRankingEntryEntity
@@ -13,6 +12,7 @@ import app.aligulacandroid.domain.HeadToHead
 import app.aligulacandroid.domain.HeadToHeadPlayer
 import app.aligulacandroid.domain.Match
 import app.aligulacandroid.domain.MatchPrediction
+import app.aligulacandroid.domain.RankingEntry
 import app.aligulacandroid.domain.RatingScale
 import app.aligulacandroid.domain.RemoteDataException
 import java.time.LocalDate
@@ -36,13 +36,13 @@ data class RankingRowUi(
     val diff: Int?,
 )
 
-fun RankingEntryEntity.toUi() = RankingRowUi(
-    rank = listRank,
+fun RankingEntry.toUi() = RankingRowUi(
+    rank = rank,
     playerId = playerId,
     tag = tag,
     race = race,
     flag = Display.flag(country),
-    team = teamShortName,
+    team = team,
     rating = displayRating,
     vsP = RatingScale.displayVersus(rating, ratingVsP),
     vsT = RatingScale.displayVersus(rating, ratingVsT),

@@ -49,14 +49,14 @@ class RankingsViewModel(private val repository: AligulacRepository) : ViewModel(
     val state: StateFlow<RankingsUiState> = combine(
         race,
         filter.flatMapLatest { repository.observeRankings(it) },
-        filter.flatMapLatest { repository.observeRankingsInfo(it) },
+        filter.flatMapLatest { repository.observeRankingsTotal(it) },
         repository.observeLatestPeriod(),
         combine(refreshing, loadingMore) { a, b -> a to b },
-    ) { race, rows, info, period, (isRefreshing, isLoadingMore) ->
+    ) { race, rows, total, period, (isRefreshing, isLoadingMore) ->
         RankingsUiState(
             race = race,
             rows = rows.map { it.toUi() },
-            total = info?.total,
+            total = total,
             period = period,
             refreshing = isRefreshing,
             loadingMore = isLoadingMore,

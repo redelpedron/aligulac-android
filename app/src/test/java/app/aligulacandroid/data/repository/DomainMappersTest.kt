@@ -19,6 +19,7 @@ import app.aligulacandroid.data.api.ResultsEventGroupDto
 import app.aligulacandroid.data.api.SearchResultDto
 import app.aligulacandroid.data.db.MatchEntity
 import app.aligulacandroid.data.db.PeriodEntity
+import app.aligulacandroid.data.db.RankingEntryEntity
 import app.aligulacandroid.domain.AppliedResult
 import app.aligulacandroid.domain.Event
 import app.aligulacandroid.domain.EventMatches
@@ -28,6 +29,7 @@ import app.aligulacandroid.domain.MatchPrediction
 import app.aligulacandroid.domain.MatchSide
 import app.aligulacandroid.domain.PageCursor
 import app.aligulacandroid.domain.Period
+import app.aligulacandroid.domain.RankingEntry
 import app.aligulacandroid.domain.RemoteDataException
 import app.aligulacandroid.domain.ScoreOutcome
 import app.aligulacandroid.domain.TeamOdds
@@ -208,6 +210,26 @@ class DomainMappersTest {
     fun aBlankPlayerNameIsNoName() {
         assertNull(H2HPlayerDto(id = 1, tag = "X", race = "T", displayName = "  ", name = "").toDomain().name)
         assertEquals("Real", H2HPlayerDto(id = 1, tag = "X", race = "T", displayName = null, name = "Real").toDomain().name)
+    }
+
+    @Test
+    fun rankingRowKeepsItsListPositionAndTeamTag() {
+        val row = RankingEntryEntity(
+            filterKey = "k", listIndex = 1, listRank = 2, overallPosition = 2, positionDelta = 0,
+            playerId = 233, tag = "herO", race = "P", country = "KR", teamShortName = "T1",
+            rating = 2.5762670733981627, ratingVsP = -0.1610866798041663,
+            ratingVsT = 0.10073067994881031, ratingVsZ = 0.06035599985535599,
+            dev = 0.09, decay = 0, displayRating = 3576, ratingDiff = 0.005878313455820017,
+        )
+
+        assertEquals(
+            RankingEntry(
+                rank = 2, playerId = 233, tag = "herO", race = "P", country = "KR", team = "T1",
+                displayRating = 3576, rating = 2.5762670733981627, ratingVsP = -0.1610866798041663,
+                ratingVsT = 0.10073067994881031, ratingVsZ = 0.06035599985535599, ratingDiff = 0.005878313455820017,
+            ),
+            row.toDomain(),
+        )
     }
 
     @Test
