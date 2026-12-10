@@ -1,14 +1,21 @@
 package app.aligulacandroid
 
+import app.aligulacandroid.data.repository.AligulacRepository
 import java.io.File
-import org.junit.Assert.assertEquals
+import java.lang.reflect.Modifier
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Layering rules, read from the import lists so no extra tooling is needed. Screens and
- * ViewModels (`ui`) are meant to see the repository and their own UI models; the network client,
- * the database and the wire and row types behind them belong to `data`.
+ * Layering rules. The import rules read the import lists under src/main, so no extra tooling is
+ * needed; the repository rule uses reflection, since a type can reach a screen by inference
+ * without any import.
+ *
+ *     ui  ->  data.repository (its public API)  ->  data.api, data.db
+ *      \________________ domain ________________/
+ *
+ * Screens and ViewModels see the repository and the domain models. The network client, the
+ * database, and the wire and row types behind them belong to `data`.
  */
 class ArchitectureTest {
     private val root: File = listOf("src/main/java/app/aligulacandroid", "app/src/main/java/app/aligulacandroid")
@@ -28,19 +35,35 @@ class ArchitectureTest {
             }
 
     @Test
-    fun uiDoesNotTouchTheClientOrTheDatabase() {
-        val forbidden = setOf(
-            "$APP.data.api.AligulacApi", // the HTTP client; page sizes are in data.repository.PageSize
-            "$APP.data.api.HttpTransport",
-            "$APP.data.api.OkHttpTransport",
-            "$APP.data.repository.toEntity", // DTO to row mapping is the repository's business
-            "$APP.data.db.CacheDao",
-            "$APP.data.db.AligulacAndroidDatabase",
-        )
+    fun uiSeesTheRepositoryAndNothingBehindIt() {
         val offenders = importsOf("ui").filter { (_, imported) ->
-            imported in forbidden || imported.startsWith("okhttp3.") || imported.startsWith("androidx.room3.")
+            imported.startsWith("$APP.data.api.") ||
+                imported.startsWith("$APP.data.db.") ||
+                imported.startsWith("okhttp3.") ||
+                imported.startsWith("androidx.room3.") ||
+                (imported.startsWith("$APP.data.repository.") && imported !in REPOSITORY_API)
         }
-        assertEquals(emptyList<Pair<String, String>>(), offenders)
+        assertTrue(
+            "ui may import only the repository's public API ($REPOSITORY_API) and domain models, " +
+                "never wire (data.api) or row (data.db) types: $offenders",
+            offenders.isEmpty(),
+        )
+    }
+
+    @Test
+    fun theRepositoryHandsOutNoWireOrRowTypes() {
+        val offenders = AligulacRepository::class.java.declaredMethods
+            .filter { Modifier.isPublic(it.modifiers) && !it.isSynthetic && !it.name.contains('$') }
+            .flatMap { method ->
+                (listOf(method.genericReturnType) + method.genericParameterTypes)
+                    .map { it.typeName }
+                    .filter { it.contains("$APP.data.api.") || it.contains("$APP.data.db.") }
+                    .map { "${method.name}: $it" }
+            }
+        assertTrue(
+            "AligulacRepository's public functions must use domain types, not DTOs or entities: $offenders",
+            offenders.isEmpty(),
+        )
     }
 
     @Test
@@ -48,37 +71,23 @@ class ArchitectureTest {
         val offenders = (importsOf("data") + importsOf("domain")).filter { (_, imported) ->
             imported.startsWith("$APP.ui.")
         }
-        assertEquals(emptyList<Pair<String, String>>(), offenders)
+        assertTrue("data and domain must not depend on ui: $offenders", offenders.isEmpty())
     }
 
     @Test
-    fun domainDependsOnNothingElseInTheApp() {
+    fun domainIsPlainKotlinAndJava() {
         val offenders = importsOf("domain").filter { (_, imported) ->
-            imported.startsWith("$APP.") && !imported.startsWith("$APP.domain.")
+            !(imported.startsWith("java.") || imported.startsWith("kotlin."))
         }
-        assertEquals(emptyList<Pair<String, String>>(), offenders)
-    }
-
-    /**
-     * The UI layer still imports wire models (`data.api`) and Room rows (`data.db`) in the places
-     * listed in [KNOWN_LEAKS]. Those are known debt: the repository hands out DTOs and entities
-     * instead of UI-neutral models. This keeps the list from growing, and from going stale.
-     */
-    @Test
-    fun uiImportsOfWireAndRowTypesDoNotGrow() {
-        val actual = importsOf("ui")
-            .filter { (_, imported) -> imported.startsWith("$APP.data.db.") || imported.startsWith("$APP.data.api.") }
-            .map { (path, imported) -> "$path -> ${imported.removePrefix("$APP.")}" }
-            .toSet()
-        val added = actual - KNOWN_LEAKS
-        val fixed = KNOWN_LEAKS - actual
-        assertTrue("New ui -> data.api / data.db imports; map them in the repository or ui.model instead: $added", added.isEmpty())
-        assertTrue("These leaks are gone; delete them from KNOWN_LEAKS: $fixed", fixed.isEmpty())
+        assertTrue("domain must not depend on the rest of the app, Android or libraries: $offenders", offenders.isEmpty())
     }
 
     private companion object {
         const val APP = "app.aligulacandroid"
 
-        val KNOWN_LEAKS = emptySet<String>()
+        /** What the repository package offers screens; everything else in it is for the data layer. */
+        val REPOSITORY_API = setOf("AligulacRepository", "PageSize", "RankingFilter", "RefreshResult", "hasData")
+            .map { "$APP.data.repository.$it" }
+            .toSet()
     }
 }
