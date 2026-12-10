@@ -24,9 +24,12 @@ import app.aligulacandroid.data.db.TeamEntity
 import app.aligulacandroid.data.db.TeamMemberEntity
 import app.aligulacandroid.data.db.TeamRankingEntryEntity
 import app.aligulacandroid.domain.EnteredResult
+import app.aligulacandroid.domain.Event
 import app.aligulacandroid.domain.GroupPrediction
 import app.aligulacandroid.domain.Match
+import app.aligulacandroid.domain.MatchPage
 import app.aligulacandroid.domain.MatchPrediction
+import app.aligulacandroid.domain.PageCursor
 import app.aligulacandroid.domain.Period
 import app.aligulacandroid.domain.PredictionFormat
 import app.aligulacandroid.domain.RemoteDataException
@@ -325,25 +328,26 @@ class AligulacRepository(
         }
     }
 
-    suspend fun event(id: Int, force: Boolean = false): EventDto {
+    suspend fun event(id: Int, force: Boolean = false): Event {
         val key = "event|$id"
         return flights.run(key) {
             cachedResponse(key, CachePolicies.EVENT, EventDto.serializer(), generation = null, force = force) {
                 source.event(id)
             }
-        }
+        }.toDomain()
     }
 
     /** 50 matches from the event's subtree, newest first; [after] continues from a previous page. */
-    suspend fun eventMatches(id: Int, after: Map<String, String> = emptyMap(), force: Boolean = false): Page<MatchDto> {
-        val key = "event-matches|$id" + pageSuffix(after)
+    suspend fun eventMatches(id: Int, after: PageCursor? = null, force: Boolean = false): MatchPage {
+        val query = after?.query.orEmpty()
+        val key = "event-matches|$id" + pageSuffix(query)
         return flights.run(key) {
             cachedResponse(
                 key, CachePolicies.EVENT, Page.serializer(MatchDto.serializer()), generation = null, force = force,
             ) {
-                source.eventMatches(id, limit = AligulacSource.DEFAULT_PAGE_SIZE, after = after)
+                source.eventMatches(id, limit = AligulacSource.DEFAULT_PAGE_SIZE, after = query)
             }
-        }
+        }.toDomain()
     }
 
     // --- Internals ---

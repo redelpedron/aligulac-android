@@ -1,6 +1,5 @@
 package app.aligulacandroid.ui.model
 
-import app.aligulacandroid.data.api.EventDto
 import app.aligulacandroid.data.api.MatchDto
 import app.aligulacandroid.data.api.ResultsByDateDto
 import app.aligulacandroid.data.api.H2HPlayerDto
@@ -12,6 +11,7 @@ import app.aligulacandroid.data.db.TeamMemberEntity
 import app.aligulacandroid.data.db.TeamRankingEntryEntity
 import app.aligulacandroid.data.repository.RefreshResult
 import app.aligulacandroid.domain.Display
+import app.aligulacandroid.domain.Event
 import app.aligulacandroid.domain.Match
 import app.aligulacandroid.domain.MatchPrediction
 import app.aligulacandroid.domain.RatingScale
@@ -313,6 +313,22 @@ data class ResultMatchUi(
     val event: String?,
 )
 
+fun Match.toResultUi() = ResultMatchUi(
+    matchId = id,
+    aId = sideA.playerId,
+    aTag = sideA.tag,
+    aRace = sideA.race,
+    aFlag = Display.flag(sideA.country),
+    bId = sideB.playerId,
+    bTag = sideB.tag,
+    bRace = sideB.race,
+    bFlag = Display.flag(sideB.country),
+    scoreA = sideA.score,
+    scoreB = sideB.score,
+    date = date,
+    event = event?.fullname,
+)
+
 fun MatchDto.toResultUi() = ResultMatchUi(
     matchId = id,
     aId = pla.id,
@@ -367,7 +383,7 @@ data class EventUi(
     val dates: String?,
 )
 
-fun EventDto.toUi() = EventUi(
+fun Event.toUi() = EventUi(
     id = id,
     name = name.ifBlank { fullname },
     fullName = fullname,
