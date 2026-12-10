@@ -84,7 +84,6 @@ class ArchitectureTest {
         "ui/model/UiModels.kt -> data.api.H2HPlayerDto",
         "ui/model/UiModels.kt -> data.api.HeadToHeadDto",
         "ui/model/UiModels.kt -> data.api.MatchDto",
-        "ui/model/UiModels.kt -> data.api.ResultsByDateDto",
         "ui/model/UiModels.kt -> data.db.PlayerEntity",
         "ui/model/UiModels.kt -> data.db.RankingEntryEntity",
         "ui/model/UiModels.kt -> data.db.TeamEntity",

@@ -1,7 +1,6 @@
 package app.aligulacandroid.ui.model
 
 import app.aligulacandroid.data.api.MatchDto
-import app.aligulacandroid.data.api.ResultsByDateDto
 import app.aligulacandroid.data.api.H2HPlayerDto
 import app.aligulacandroid.data.api.HeadToHeadDto
 import app.aligulacandroid.data.db.PlayerEntity
@@ -10,6 +9,7 @@ import app.aligulacandroid.data.db.TeamEntity
 import app.aligulacandroid.data.db.TeamMemberEntity
 import app.aligulacandroid.data.db.TeamRankingEntryEntity
 import app.aligulacandroid.data.repository.RefreshResult
+import app.aligulacandroid.domain.DayResults
 import app.aligulacandroid.domain.Display
 import app.aligulacandroid.domain.Event
 import app.aligulacandroid.domain.Match
@@ -329,22 +329,6 @@ fun Match.toResultUi() = ResultMatchUi(
     event = event?.fullname,
 )
 
-fun MatchDto.toResultUi() = ResultMatchUi(
-    matchId = id,
-    aId = pla.id,
-    aTag = pla.tag,
-    aRace = rca,
-    aFlag = Display.flag(pla.country),
-    bId = plb.id,
-    bTag = plb.tag,
-    bRace = rcb,
-    bFlag = Display.flag(plb.country),
-    scoreA = sca,
-    scoreB = scb,
-    date = date,
-    event = eventobj?.fullname,
-)
-
 data class EventGroupUi(val eventId: Int, val eventName: String, val matches: List<ResultMatchUi>)
 
 data class ResultsUi(
@@ -361,19 +345,16 @@ private val DAY_LABEL = DateTimeFormatter.ofPattern("EEE d MMM yyyy", Locale.US)
 
 fun dayLabel(date: LocalDate): String = date.format(DAY_LABEL)
 
-fun ResultsByDateDto.toUi(): ResultsUi {
-    val day = LocalDate.parse(date)
-    return ResultsUi(
-        date = day,
-        dateLabel = dayLabel(day),
-        matchCount = matchCount,
-        groups = events.map { group ->
-            EventGroupUi(group.event.id, group.event.fullname, group.matches.map { it.toResultUi() })
-        },
-        previousDate = prevDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
-        nextDate = nextDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
-    )
-}
+fun DayResults.toUi() = ResultsUi(
+    date = date,
+    dateLabel = dayLabel(date),
+    matchCount = matchCount,
+    groups = groups.map { group ->
+        EventGroupUi(group.event.id, group.event.fullname, group.matches.map { it.toResultUi() })
+    },
+    previousDate = previousDate,
+    nextDate = nextDate,
+)
 
 data class EventUi(
     val id: Int,

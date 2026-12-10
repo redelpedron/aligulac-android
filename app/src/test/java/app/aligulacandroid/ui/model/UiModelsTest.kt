@@ -201,7 +201,7 @@ class UiModelsTest {
     @Test
     fun resultsDayGroupsMatchesByEvent() {
         val raw = requireNotNull(javaClass.getResource("/fixtures/results_2026-11-13.json")).readText()
-        val ui = AligulacJson.decodeFromString(ResultsByDateDto.serializer(), raw).toUi()
+        val ui = AligulacJson.decodeFromString(ResultsByDateDto.serializer(), raw).toDomain().toUi()
 
         assertEquals("Fri 13 Nov 2026", ui.dateLabel)
         assertEquals(LocalDate.of(2026, 11, 12), ui.previousDate)

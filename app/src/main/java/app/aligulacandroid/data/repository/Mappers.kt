@@ -12,6 +12,7 @@ import app.aligulacandroid.data.api.PlayerDto
 import app.aligulacandroid.data.api.PlayerLiteDto
 import app.aligulacandroid.data.api.PlayerRefDto
 import app.aligulacandroid.data.api.RankingRowDto
+import app.aligulacandroid.data.api.ResultsByDateDto
 import app.aligulacandroid.data.api.SearchPlayerDto
 import app.aligulacandroid.data.api.SearchResultDto
 import app.aligulacandroid.data.api.TeamDetailDto
@@ -27,7 +28,9 @@ import app.aligulacandroid.data.db.TeamEntity
 import app.aligulacandroid.data.db.TeamMemberEntity
 import app.aligulacandroid.data.db.TeamRankingEntryEntity
 import app.aligulacandroid.domain.AppliedResult
+import app.aligulacandroid.domain.DayResults
 import app.aligulacandroid.domain.Event
+import app.aligulacandroid.domain.EventMatches
 import app.aligulacandroid.domain.EventRef
 import app.aligulacandroid.domain.GroupPrediction
 import app.aligulacandroid.domain.Match
@@ -38,6 +41,7 @@ import app.aligulacandroid.domain.PageCursor
 import app.aligulacandroid.domain.Period
 import app.aligulacandroid.domain.PredictedPlayer
 import app.aligulacandroid.domain.RatingScale
+import app.aligulacandroid.domain.RemoteDataException
 import app.aligulacandroid.domain.ScoreOutcome
 import app.aligulacandroid.domain.SearchPlayer
 import app.aligulacandroid.domain.SearchResults
@@ -45,6 +49,8 @@ import app.aligulacandroid.domain.SimulatedMatch
 import app.aligulacandroid.domain.StandingRow
 import app.aligulacandroid.domain.TeamOdds
 import app.aligulacandroid.domain.TeamRef
+import java.time.LocalDate
+import java.time.format.DateTimeParseException
 
 /**
  * Identifies one state of the server's ratings. It changes when a new period starts or when games
@@ -56,6 +62,24 @@ internal fun generationOf(periodId: Int, numGames: Int?, needsRecompute: Boolean
 internal fun PeriodDto.generation(): String = generationOf(id, numGames, needsRecompute)
 
 internal fun PeriodEntity.generation(): String = generationOf(id, numGames, needsRecompute)
+
+internal fun ResultsByDateDto.toDomain() = DayResults(
+    date = parseDay(date),
+    matchCount = matchCount,
+    groups = events.map { group ->
+        EventMatches(event = group.event.toDomain(), matches = group.matches.map { it.toDomain() })
+    },
+    previousDate = prevDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+    nextDate = nextDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+)
+
+/** The day the response is for. A date we cannot read means the response is malformed, not a crash. */
+private fun parseDay(text: String): LocalDate =
+    try {
+        LocalDate.parse(text)
+    } catch (e: DateTimeParseException) {
+        throw RemoteDataException.Malformed(e)
+    }
 
 internal fun EventDto.toDomain() =
     Event(id = id, name = name, fullname = fullname, type = type, earliest = earliest, latest = latest)
