@@ -2,11 +2,11 @@ package app.aligulacandroid.ui.search
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.aligulacandroid.data.api.SearchResultDto
 import app.aligulacandroid.data.repository.AligulacRepository
 import app.aligulacandroid.data.settings.Favourite
 import app.aligulacandroid.data.settings.FavouritesRepository
 import app.aligulacandroid.domain.RemoteDataException
+import app.aligulacandroid.domain.SearchResults
 import app.aligulacandroid.ui.model.userMessage
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,12 +23,12 @@ import kotlinx.coroutines.launch
 data class SearchUiState(
     val query: String = "",
     val searching: Boolean = false,
-    val result: SearchResultDto? = null,
+    val result: SearchResults? = null,
     val error: String? = null,
     val favourites: List<Favourite> = emptyList(),
 )
 
-private data class Outcome(val result: SearchResultDto? = null, val error: String? = null)
+private data class Outcome(val result: SearchResults? = null, val error: String? = null)
 
 @OptIn(FlowPreview::class)
 class SearchViewModel(
