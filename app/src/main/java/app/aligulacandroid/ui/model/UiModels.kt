@@ -1,8 +1,6 @@
 package app.aligulacandroid.ui.model
 
-import app.aligulacandroid.data.db.PlayerEntity
 import app.aligulacandroid.data.db.TeamEntity
-import app.aligulacandroid.data.db.TeamMemberEntity
 import app.aligulacandroid.data.db.TeamRankingEntryEntity
 import app.aligulacandroid.data.repository.RefreshResult
 import app.aligulacandroid.domain.DayResults
@@ -12,9 +10,11 @@ import app.aligulacandroid.domain.HeadToHead
 import app.aligulacandroid.domain.HeadToHeadPlayer
 import app.aligulacandroid.domain.Match
 import app.aligulacandroid.domain.MatchPrediction
+import app.aligulacandroid.domain.Player
 import app.aligulacandroid.domain.RankingEntry
 import app.aligulacandroid.domain.RatingScale
 import app.aligulacandroid.domain.RemoteDataException
+import app.aligulacandroid.domain.TeamMember
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -69,7 +69,7 @@ data class PlayerHeaderUi(
     val hasDetail: Boolean,
 )
 
-fun PlayerEntity.toUi(): PlayerHeaderUi {
+fun Player.toUi(): PlayerHeaderUi {
     val base = rating
     return PlayerHeaderUi(
         id = id,
@@ -78,7 +78,7 @@ fun PlayerEntity.toUi(): PlayerHeaderUi {
         country = country,
         flag = Display.flag(country),
         name = name,
-        aliases = aliases.split('\n').filter { it.isNotBlank() },
+        aliases = aliases,
         rating = base?.let(RatingScale::display),
         vsP = base?.let { RatingScale.displayVersus(it, ratingVsP ?: 0.0) },
         vsT = base?.let { RatingScale.displayVersus(it, ratingVsT ?: 0.0) },
@@ -86,7 +86,7 @@ fun PlayerEntity.toUi(): PlayerHeaderUi {
         earnings = totalEarnings?.takeIf { it > 0 }?.let(Display::usd),
         teamId = teamId,
         teamName = teamName,
-        hasDetail = detailFetchedAt != null,
+        hasDetail = hasDetail,
     )
 }
 
@@ -193,8 +193,8 @@ data class TeamMemberUi(
     val ratingKnown: Boolean = false,
 )
 
-/** [player] is the cached detail row for this member, if any. */
-fun TeamMemberEntity.toUi(player: PlayerEntity? = null) = TeamMemberUi(
+/** [player] is the cached detail for this member, if any. */
+fun TeamMember.toUi(player: Player? = null) = TeamMemberUi(
     playerId = playerId,
     tag = tag,
     race = race,
@@ -202,7 +202,7 @@ fun TeamMemberEntity.toUi(player: PlayerEntity? = null) = TeamMemberUi(
     name = name,
     playing = playing,
     rating = player?.rating?.let(RatingScale::display),
-    ratingKnown = player?.detailFetchedAt != null,
+    ratingKnown = player?.hasDetail == true,
 )
 
 private fun formatScore(value: Double): String = String.format(Locale.US, "%.2f", value)

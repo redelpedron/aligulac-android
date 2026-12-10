@@ -17,10 +17,8 @@ import app.aligulacandroid.data.cache.CachePolicy
 import app.aligulacandroid.data.cache.SingleFlight
 import app.aligulacandroid.data.db.CacheDao
 import app.aligulacandroid.data.db.CacheEntryEntity
-import app.aligulacandroid.data.db.PlayerEntity
 import app.aligulacandroid.data.db.ResponseCacheEntity
 import app.aligulacandroid.data.db.TeamEntity
-import app.aligulacandroid.data.db.TeamMemberEntity
 import app.aligulacandroid.data.db.TeamRankingEntryEntity
 import app.aligulacandroid.domain.DayResults
 import app.aligulacandroid.domain.EnteredResult
@@ -32,10 +30,12 @@ import app.aligulacandroid.domain.MatchPage
 import app.aligulacandroid.domain.MatchPrediction
 import app.aligulacandroid.domain.PageCursor
 import app.aligulacandroid.domain.Period
+import app.aligulacandroid.domain.Player
 import app.aligulacandroid.domain.PredictionFormat
 import app.aligulacandroid.domain.RankingEntry
 import app.aligulacandroid.domain.RemoteDataException
 import app.aligulacandroid.domain.SearchResults
+import app.aligulacandroid.domain.TeamMember
 import app.aligulacandroid.domain.TeamSort
 import java.time.Instant
 import java.time.LocalDate
@@ -96,9 +96,9 @@ class AligulacRepository(
     /** How many players the whole list has on the server; known once its first page is cached. */
     fun observeRankingsTotal(filter: RankingFilter): Flow<Int?> = dao.observeEntry(rankingsKey(filter, 0)).map { it?.total }
 
-    fun observePlayer(id: Int): Flow<PlayerEntity?> = dao.observePlayer(id)
+    fun observePlayer(id: Int): Flow<Player?> = dao.observePlayer(id).map { it?.toDomain() }
 
-    fun observePlayers(ids: List<Int>): Flow<List<PlayerEntity>> = dao.observePlayers(ids)
+    fun observePlayers(ids: List<Int>): Flow<List<Player>> = dao.observePlayers(ids).map { rows -> rows.map { it.toDomain() } }
 
     fun observePlayerMatches(id: Int, limit: Int): Flow<List<Match>> =
         dao.observePlayerMatches(id, limit).map { rows -> rows.map { it.toDomain() } }
@@ -112,7 +112,7 @@ class AligulacRepository(
 
     fun observeTeam(id: Int): Flow<TeamEntity?> = dao.observeTeam(id)
 
-    fun observeTeamMembers(id: Int): Flow<List<TeamMemberEntity>> = dao.observeTeamMembers(id)
+    fun observeTeamMembers(id: Int): Flow<List<TeamMember>> = dao.observeTeamMembers(id).map { rows -> rows.map { it.toDomain() } }
 
     // --- Refreshing ---
 

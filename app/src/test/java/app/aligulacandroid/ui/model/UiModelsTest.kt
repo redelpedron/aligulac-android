@@ -9,13 +9,13 @@ import app.aligulacandroid.domain.EventRef
 import app.aligulacandroid.domain.Match
 import app.aligulacandroid.domain.MatchPrediction
 import app.aligulacandroid.domain.MatchSide
+import app.aligulacandroid.domain.Player
 import app.aligulacandroid.domain.RankingEntry
 import app.aligulacandroid.domain.RemoteDataException
 import app.aligulacandroid.domain.ScoreOutcome
+import app.aligulacandroid.domain.TeamMember
 import java.io.IOException
 import java.time.LocalDate
-import app.aligulacandroid.data.db.PlayerEntity
-import app.aligulacandroid.data.db.TeamMemberEntity
 import app.aligulacandroid.data.db.TeamRankingEntryEntity
 import app.aligulacandroid.data.repository.RefreshResult
 import app.aligulacandroid.domain.Display
@@ -76,7 +76,7 @@ class UiModelsTest {
 
     @Test
     fun playerWithoutDetailHasNoRatingYet() {
-        val ui = PlayerEntity(id = 1, tag = "X", race = "S", country = null).toUi()
+        val ui = Player(id = 1, tag = "X", race = "S", country = null).toUi()
         assertNull(ui.rating)
         assertFalse(ui.hasDetail)
         assertTrue(ui.aliases.isEmpty())
@@ -85,10 +85,10 @@ class UiModelsTest {
 
     @Test
     fun playerDetail() {
-        val ui = PlayerEntity(
+        val ui = Player(
             id = 485, tag = "Serral", race = "Z", country = "FI", name = "Joona Sotala",
-            aliases = "Serral\nJoona", rating = 2.7973903819858736, ratingVsP = 0.0939,
-            ratingVsT = 0.1246, ratingVsZ = -0.2185, totalEarnings = 1_234_567, detailFetchedAt = 1,
+            aliases = listOf("Serral", "Joona"), rating = 2.7973903819858736, ratingVsP = 0.0939,
+            ratingVsT = 0.1246, ratingVsZ = -0.2185, totalEarnings = 1_234_567, hasDetail = true,
         ).toUi()
         assertEquals(3797, ui.rating)
         assertEquals(listOf("Serral", "Joona"), ui.aliases)
@@ -216,22 +216,22 @@ class UiModelsTest {
 
     @Test
     fun rosterRatingComesFromTheCachedDetail() {
-        val member = TeamMemberEntity(505, 485, "Serral", "Z", "FI", null, playing = true, since = null)
+        val member = TeamMember(playerId = 485, tag = "Serral", race = "Z", country = "FI", name = null, playing = true)
         val notFetched = member.toUi()
         assertNull(notFetched.rating)
         assertFalse(notFetched.ratingKnown)
 
-        val unrated = member.toUi(PlayerEntity(485, "Serral", "Z", "FI", detailFetchedAt = 1L))
+        val unrated = member.toUi(Player(485, "Serral", "Z", "FI", hasDetail = true))
         assertNull(unrated.rating)
         assertTrue(unrated.ratingKnown)
 
-        val rated = member.toUi(PlayerEntity(485, "Serral", "Z", "FI", rating = 2.7973903819858736, detailFetchedAt = 1L))
+        val rated = member.toUi(Player(485, "Serral", "Z", "FI", rating = 2.7973903819858736, hasDetail = true))
         assertEquals(3797, rated.rating)
     }
 
     @Test
     fun playerHeaderLinksTheCurrentTeam() {
-        val header = PlayerEntity(485, "Serral", "Z", "FI", teamId = 505, teamName = "BASILISK", detailFetchedAt = 1L).toUi()
+        val header = Player(485, "Serral", "Z", "FI", teamId = 505, teamName = "BASILISK", hasDetail = true).toUi()
         assertEquals(505, header.teamId)
         assertEquals("BASILISK", header.teamName)
     }
