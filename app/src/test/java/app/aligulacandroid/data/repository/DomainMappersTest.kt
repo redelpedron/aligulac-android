@@ -12,21 +12,27 @@ import app.aligulacandroid.data.api.PageMeta
 import app.aligulacandroid.data.api.PlayerLiteDto
 import app.aligulacandroid.data.api.PlayerRefDto
 import app.aligulacandroid.data.api.PredictionOutcomeDto
+import app.aligulacandroid.data.api.ResultsByDateDto
+import app.aligulacandroid.data.api.ResultsEventGroupDto
 import app.aligulacandroid.data.api.SearchResultDto
 import app.aligulacandroid.data.db.MatchEntity
 import app.aligulacandroid.data.db.PeriodEntity
 import app.aligulacandroid.domain.AppliedResult
 import app.aligulacandroid.domain.Event
+import app.aligulacandroid.domain.EventMatches
 import app.aligulacandroid.domain.EventRef
 import app.aligulacandroid.domain.Match
 import app.aligulacandroid.domain.MatchPrediction
 import app.aligulacandroid.domain.MatchSide
 import app.aligulacandroid.domain.PageCursor
 import app.aligulacandroid.domain.Period
+import app.aligulacandroid.domain.RemoteDataException
 import app.aligulacandroid.domain.ScoreOutcome
 import app.aligulacandroid.domain.TeamOdds
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.fail
 import org.junit.Test
 
 class DomainMappersTest {
@@ -152,6 +158,34 @@ class DomainMappersTest {
         val dto = EventDto(id = 9, name = "Finals", fullname = "Big Cup Finals", type = "event", earliest = "2026-10-01", latest = "2026-10-03")
 
         assertEquals(Event(9, "Finals", "Big Cup Finals", "event", "2026-10-01", "2026-10-03"), dto.toDomain())
+    }
+
+    @Test
+    fun aDaysResultsKeepTheirEventGroupsAndNeighbouringDays() {
+        val dto = ResultsByDateDto(
+            date = "2026-11-13",
+            events = listOf(ResultsEventGroupDto(event = EventRefDto(7, "Cup #1"), matches = listOf(wireMatch))),
+            matchCount = 1,
+            prevDate = "2026-11-12",
+            nextDate = "not a date",
+        )
+
+        val day = dto.toDomain()
+
+        assertEquals(LocalDate.of(2026, 11, 13), day.date)
+        assertEquals(LocalDate.of(2026, 11, 12), day.previousDate)
+        assertNull(day.nextDate) // a neighbour we cannot read is simply not offered
+        assertEquals(listOf(EventMatches(EventRef(7, "Cup #1"), listOf(wireMatch.toDomain()))), day.groups)
+    }
+
+    @Test
+    fun aDayWeCannotReadIsAMalformedResponseNotACrash() {
+        try {
+            ResultsByDateDto(date = "tomorrow").toDomain()
+            fail("expected RemoteDataException.Malformed")
+        } catch (expected: RemoteDataException.Malformed) {
+            // the ViewModel shows this as an error line
+        }
     }
 
     @Test

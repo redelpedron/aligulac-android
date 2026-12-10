@@ -23,6 +23,7 @@ import app.aligulacandroid.data.db.ResponseCacheEntity
 import app.aligulacandroid.data.db.TeamEntity
 import app.aligulacandroid.data.db.TeamMemberEntity
 import app.aligulacandroid.data.db.TeamRankingEntryEntity
+import app.aligulacandroid.domain.DayResults
 import app.aligulacandroid.domain.EnteredResult
 import app.aligulacandroid.domain.Event
 import app.aligulacandroid.domain.GroupPrediction
@@ -318,14 +319,14 @@ class AligulacRepository(
     fun today(): LocalDate = Instant.ofEpochMilli(now()).atZone(zone).toLocalDate()
 
     /** A day's results; recent days are rechecked every 30 minutes, older ones kept for a month. */
-    suspend fun results(date: LocalDate, force: Boolean = false): ResultsByDateDto {
+    suspend fun results(date: LocalDate, force: Boolean = false): DayResults {
         val key = "results|$date"
         val policy = if (date.isBefore(today().minusDays(1))) CachePolicies.RESULTS_ARCHIVE else CachePolicies.RESULTS_RECENT
         return flights.run(key) {
             cachedResponse(key, policy, ResultsByDateDto.serializer(), generation = null, force = force) {
                 source.resultsByDate(date.toString())
             }
-        }
+        }.toDomain()
     }
 
     suspend fun event(id: Int, force: Boolean = false): Event {
