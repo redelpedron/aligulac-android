@@ -26,7 +26,9 @@ import app.aligulacandroid.data.db.TeamRankingEntryEntity
 import app.aligulacandroid.domain.AppliedResult
 import app.aligulacandroid.domain.EventRef
 import app.aligulacandroid.domain.GroupPrediction
+import app.aligulacandroid.domain.Match
 import app.aligulacandroid.domain.MatchPrediction
+import app.aligulacandroid.domain.MatchSide
 import app.aligulacandroid.domain.Period
 import app.aligulacandroid.domain.PredictedPlayer
 import app.aligulacandroid.domain.RatingScale
@@ -48,6 +50,16 @@ internal fun generationOf(periodId: Int, numGames: Int?, needsRecompute: Boolean
 internal fun PeriodDto.generation(): String = generationOf(id, numGames, needsRecompute)
 
 internal fun PeriodEntity.generation(): String = generationOf(id, numGames, needsRecompute)
+
+internal fun MatchEntity.toDomain() = Match(
+    id = id,
+    date = matchDate,
+    sideA = MatchSide(playerId = plaId, tag = plaTag, country = plaCountry, race = rca, score = sca),
+    sideB = MatchSide(playerId = plbId, tag = plbTag, country = plbCountry, race = rcb, score = scb),
+    offline = offline,
+    // The id and name are stored together, so either both are here or neither is.
+    event = if (eventId != null && eventName != null) EventRef(id = eventId, fullname = eventName) else null,
+)
 
 internal fun MatchPredictionDto.toDomain() = MatchPrediction(
     probabilityA = proba,

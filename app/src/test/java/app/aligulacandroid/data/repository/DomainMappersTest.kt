@@ -7,9 +7,13 @@ import app.aligulacandroid.data.api.MatchPredictionDto
 import app.aligulacandroid.data.api.PlayerRefDto
 import app.aligulacandroid.data.api.PredictionOutcomeDto
 import app.aligulacandroid.data.api.SearchResultDto
+import app.aligulacandroid.data.db.MatchEntity
 import app.aligulacandroid.data.db.PeriodEntity
 import app.aligulacandroid.domain.AppliedResult
+import app.aligulacandroid.domain.EventRef
+import app.aligulacandroid.domain.Match
 import app.aligulacandroid.domain.MatchPrediction
+import app.aligulacandroid.domain.MatchSide
 import app.aligulacandroid.domain.Period
 import app.aligulacandroid.domain.ScoreOutcome
 import app.aligulacandroid.domain.TeamOdds
@@ -80,6 +84,32 @@ class DomainMappersTest {
             listOf(AppliedResult("a", true, null), AppliedResult("b", false, "already played")),
             dto.toDomain().applied,
         )
+    }
+
+    @Test
+    fun cachedMatchRowBecomesAMatchWithTheRacesPlayedInIt() {
+        val row = MatchEntity(
+            id = 499557, matchDate = "2026-10-16", period = 435,
+            plaId = 485, plaTag = "Serral", plaRace = "Z", plaCountry = "FI",
+            plbId = 19468, plbTag = "Percival", plbRace = "T", plbCountry = "KR",
+            sca = 3, scb = 0, rca = "Z", rcb = "T", bestOf = 5, offline = false, game = "LotV",
+            eventId = 159753, eventName = "Basilisk Big Brain Bouts #130 Match 3",
+            rtaRating = null, rtaVsP = null, rtaVsT = null, rtaVsZ = null,
+            rtbRating = null, rtbVsP = null, rtbVsT = null, rtbVsZ = null,
+            fetchedAt = 0,
+        )
+
+        assertEquals(
+            Match(
+                id = 499557, date = "2026-10-16",
+                sideA = MatchSide(playerId = 485, tag = "Serral", country = "FI", race = "Z", score = 3),
+                sideB = MatchSide(playerId = 19468, tag = "Percival", country = "KR", race = "T", score = 0),
+                offline = false,
+                event = EventRef(159753, "Basilisk Big Brain Bouts #130 Match 3"),
+            ),
+            row.toDomain(),
+        )
+        assertNull(row.copy(eventId = null, eventName = null).toDomain().event)
     }
 
     @Test
