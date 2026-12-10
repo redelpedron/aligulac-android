@@ -1,10 +1,12 @@
 package app.aligulacandroid.data.repository
 
+import app.aligulacandroid.data.api.EventDto
 import app.aligulacandroid.data.api.EventRefDto
 import app.aligulacandroid.data.api.GroupPredictionDto
 import app.aligulacandroid.data.api.MatchDto
 import app.aligulacandroid.data.api.MatchNodeDto
 import app.aligulacandroid.data.api.MatchPredictionDto
+import app.aligulacandroid.data.api.Page
 import app.aligulacandroid.data.api.PeriodDto
 import app.aligulacandroid.data.api.PlayerDto
 import app.aligulacandroid.data.api.PlayerLiteDto
@@ -16,6 +18,7 @@ import app.aligulacandroid.data.api.TeamDetailDto
 import app.aligulacandroid.data.api.TeamDto
 import app.aligulacandroid.data.api.TeamMemberDto
 import app.aligulacandroid.data.api.TeamRefDto
+import app.aligulacandroid.data.api.nextPageQuery
 import app.aligulacandroid.data.db.MatchEntity
 import app.aligulacandroid.data.db.PeriodEntity
 import app.aligulacandroid.data.db.PlayerEntity
@@ -24,11 +27,14 @@ import app.aligulacandroid.data.db.TeamEntity
 import app.aligulacandroid.data.db.TeamMemberEntity
 import app.aligulacandroid.data.db.TeamRankingEntryEntity
 import app.aligulacandroid.domain.AppliedResult
+import app.aligulacandroid.domain.Event
 import app.aligulacandroid.domain.EventRef
 import app.aligulacandroid.domain.GroupPrediction
 import app.aligulacandroid.domain.Match
+import app.aligulacandroid.domain.MatchPage
 import app.aligulacandroid.domain.MatchPrediction
 import app.aligulacandroid.domain.MatchSide
+import app.aligulacandroid.domain.PageCursor
 import app.aligulacandroid.domain.Period
 import app.aligulacandroid.domain.PredictedPlayer
 import app.aligulacandroid.domain.RatingScale
@@ -50,6 +56,24 @@ internal fun generationOf(periodId: Int, numGames: Int?, needsRecompute: Boolean
 internal fun PeriodDto.generation(): String = generationOf(id, numGames, needsRecompute)
 
 internal fun PeriodEntity.generation(): String = generationOf(id, numGames, needsRecompute)
+
+internal fun EventDto.toDomain() =
+    Event(id = id, name = name, fullname = fullname, type = type, earliest = earliest, latest = latest)
+
+internal fun MatchDto.toDomain() = Match(
+    id = id,
+    date = date,
+    sideA = MatchSide(playerId = pla.id, tag = pla.tag, country = pla.country, race = rca, score = sca),
+    sideB = MatchSide(playerId = plb.id, tag = plb.tag, country = plb.country, race = rcb, score = scb),
+    offline = offline,
+    event = eventobj?.toDomain(),
+)
+
+internal fun Page<MatchDto>.toDomain() = MatchPage(
+    matches = data.map { it.toDomain() },
+    total = page.total,
+    next = page.nextPageQuery()?.let { PageCursor(it) },
+)
 
 internal fun MatchEntity.toDomain() = Match(
     id = id,

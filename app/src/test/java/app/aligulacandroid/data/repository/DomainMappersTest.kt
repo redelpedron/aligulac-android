@@ -2,18 +2,26 @@ package app.aligulacandroid.data.repository
 
 import app.aligulacandroid.data.api.AligulacJson
 import app.aligulacandroid.data.api.AppliedResultDto
+import app.aligulacandroid.data.api.EventDto
+import app.aligulacandroid.data.api.EventRefDto
 import app.aligulacandroid.data.api.GroupPredictionDto
+import app.aligulacandroid.data.api.MatchDto
 import app.aligulacandroid.data.api.MatchPredictionDto
+import app.aligulacandroid.data.api.Page
+import app.aligulacandroid.data.api.PageMeta
+import app.aligulacandroid.data.api.PlayerLiteDto
 import app.aligulacandroid.data.api.PlayerRefDto
 import app.aligulacandroid.data.api.PredictionOutcomeDto
 import app.aligulacandroid.data.api.SearchResultDto
 import app.aligulacandroid.data.db.MatchEntity
 import app.aligulacandroid.data.db.PeriodEntity
 import app.aligulacandroid.domain.AppliedResult
+import app.aligulacandroid.domain.Event
 import app.aligulacandroid.domain.EventRef
 import app.aligulacandroid.domain.Match
 import app.aligulacandroid.domain.MatchPrediction
 import app.aligulacandroid.domain.MatchSide
+import app.aligulacandroid.domain.PageCursor
 import app.aligulacandroid.domain.Period
 import app.aligulacandroid.domain.ScoreOutcome
 import app.aligulacandroid.domain.TeamOdds
@@ -110,6 +118,40 @@ class DomainMappersTest {
             row.toDomain(),
         )
         assertNull(row.copy(eventId = null, eventName = null).toDomain().event)
+    }
+
+    private val wireMatch = MatchDto(
+        id = 499557, date = "2026-10-16", period = 435,
+        pla = PlayerLiteDto(485, "Serral", "Z", "FI"), plb = PlayerLiteDto(19468, "Percival", "T", "KR"),
+        sca = 3, scb = 0, rca = "Z", rcb = "T",
+        eventobj = EventRefDto(159753, "Basilisk Big Brain Bouts #130 Match 3"),
+    )
+
+    @Test
+    fun aMatchFromTheWireEqualsTheSameMatchFromTheCache() {
+        assertEquals(wireMatch.toEntity(fetchedAt = 0).toDomain(), wireMatch.toDomain())
+        val noEvent = wireMatch.copy(eventobj = null)
+        assertEquals(noEvent.toEntity(fetchedAt = 0).toDomain(), noEvent.toDomain())
+    }
+
+    @Test
+    fun aMatchPageKeepsTheTotalAndTurnsTheNextLinkIntoACursor() {
+        val page = Page(
+            data = listOf(wireMatch),
+            page = PageMeta(limit = 50, offset = 0, total = 120, next = "/aligulac/api/v1/events/9/matches?limit=50&offset=50"),
+        ).toDomain()
+
+        assertEquals(listOf(wireMatch.toDomain()), page.matches)
+        assertEquals(120, page.total)
+        assertEquals(PageCursor(mapOf("offset" to "50")), page.next)
+        assertNull(Page(data = listOf(wireMatch), page = PageMeta(total = 1)).toDomain().next)
+    }
+
+    @Test
+    fun eventKeepsWhatTheEventScreenShows() {
+        val dto = EventDto(id = 9, name = "Finals", fullname = "Big Cup Finals", type = "event", earliest = "2026-10-01", latest = "2026-10-03")
+
+        assertEquals(Event(9, "Finals", "Big Cup Finals", "event", "2026-10-01", "2026-10-03"), dto.toDomain())
     }
 
     @Test

@@ -15,3 +15,9 @@ data class Match(
  * the race they are listed with), and their [score].
  */
 data class MatchSide(val playerId: Int, val tag: String, val country: String?, val race: String, val score: Int)
+
+/** One page of a match list, and where the next page starts. */
+data class MatchPage(val matches: List<Match>, val total: Int?, val next: PageCursor?)
+
+/** Where the next page of a list starts. Opaque to screens: hand it back to the repository unchanged. */
+data class PageCursor(val query: Map<String, String>)

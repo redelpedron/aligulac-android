@@ -80,9 +80,7 @@ class ArchitectureTest {
         const val APP = "app.aligulacandroid"
 
         val KNOWN_LEAKS = setOf(
-        "ui/event/EventViewModel.kt -> data.api.nextPageQuery",
         "ui/h2h/HeadToHeadViewModel.kt -> data.api.nextPageQuery",
-        "ui/model/UiModels.kt -> data.api.EventDto",
         "ui/model/UiModels.kt -> data.api.H2HPlayerDto",
         "ui/model/UiModels.kt -> data.api.HeadToHeadDto",
         "ui/model/UiModels.kt -> data.api.MatchDto",

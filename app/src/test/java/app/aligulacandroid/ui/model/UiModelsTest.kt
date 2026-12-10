@@ -1,10 +1,10 @@
 package app.aligulacandroid.ui.model
 
 import app.aligulacandroid.data.api.AligulacJson
-import app.aligulacandroid.data.api.EventDto
 import app.aligulacandroid.data.api.HeadToHeadDto
 import app.aligulacandroid.data.api.ResultsByDateDto
 import app.aligulacandroid.data.repository.toDomain
+import app.aligulacandroid.domain.Event
 import app.aligulacandroid.domain.EventRef
 import app.aligulacandroid.domain.Match
 import app.aligulacandroid.domain.MatchPrediction
@@ -219,11 +219,14 @@ class UiModelsTest {
 
     @Test
     fun eventDates() {
-        assertEquals("2014-08-30 – 2015-02-21", EventDto(1, fullname = "x", earliest = "2014-08-30", latest = "2015-02-21").toUi().dates)
-        assertEquals("2014-08-30", EventDto(1, fullname = "x", earliest = "2014-08-30", latest = "2014-08-30").toUi().dates)
-        assertNull(EventDto(1, fullname = "x").toUi().dates)
-        assertEquals("Category", EventDto(1, fullname = "x", type = "category").toUi().kind)
-        assertEquals("x", EventDto(1, fullname = "x").toUi().name)
+        fun event(type: String? = null, earliest: String? = null, latest: String? = null) =
+            Event(id = 1, name = "", fullname = "x", type = type, earliest = earliest, latest = latest)
+
+        assertEquals("2014-08-30 – 2015-02-21", event(earliest = "2014-08-30", latest = "2015-02-21").toUi().dates)
+        assertEquals("2014-08-30", event(earliest = "2014-08-30", latest = "2014-08-30").toUi().dates)
+        assertNull(event().toUi().dates)
+        assertEquals("Category", event(type = "category").toUi().kind)
+        assertEquals("x", event().toUi().name)
     }
 
     @Test
