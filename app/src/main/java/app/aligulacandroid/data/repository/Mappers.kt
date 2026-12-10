@@ -43,6 +43,7 @@ import app.aligulacandroid.domain.MatchPrediction
 import app.aligulacandroid.domain.MatchSide
 import app.aligulacandroid.domain.PageCursor
 import app.aligulacandroid.domain.Period
+import app.aligulacandroid.domain.Player
 import app.aligulacandroid.domain.PredictedPlayer
 import app.aligulacandroid.domain.RankingEntry
 import app.aligulacandroid.domain.RatingScale
@@ -52,6 +53,7 @@ import app.aligulacandroid.domain.SearchPlayer
 import app.aligulacandroid.domain.SearchResults
 import app.aligulacandroid.domain.SimulatedMatch
 import app.aligulacandroid.domain.StandingRow
+import app.aligulacandroid.domain.TeamMember
 import app.aligulacandroid.domain.TeamOdds
 import app.aligulacandroid.domain.TeamRef
 import java.time.LocalDate
@@ -67,6 +69,27 @@ internal fun generationOf(periodId: Int, numGames: Int?, needsRecompute: Boolean
 internal fun PeriodDto.generation(): String = generationOf(id, numGames, needsRecompute)
 
 internal fun PeriodEntity.generation(): String = generationOf(id, numGames, needsRecompute)
+
+internal fun PlayerEntity.toDomain() = Player(
+    id = id,
+    tag = tag,
+    race = race,
+    country = country,
+    name = name,
+    // Stored newline-separated in one column.
+    aliases = aliases.split('\n').filter { it.isNotBlank() },
+    rating = rating,
+    ratingVsP = ratingVsP,
+    ratingVsT = ratingVsT,
+    ratingVsZ = ratingVsZ,
+    totalEarnings = totalEarnings,
+    teamId = teamId,
+    teamName = teamName,
+    hasDetail = detailFetchedAt != null,
+)
+
+internal fun TeamMemberEntity.toDomain() =
+    TeamMember(playerId = playerId, tag = tag, race = race, country = country, name = name, playing = playing)
 
 internal fun RankingEntryEntity.toDomain() = RankingEntry(
     rank = listRank,

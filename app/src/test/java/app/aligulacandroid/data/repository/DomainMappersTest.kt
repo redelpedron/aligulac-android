@@ -19,7 +19,9 @@ import app.aligulacandroid.data.api.ResultsEventGroupDto
 import app.aligulacandroid.data.api.SearchResultDto
 import app.aligulacandroid.data.db.MatchEntity
 import app.aligulacandroid.data.db.PeriodEntity
+import app.aligulacandroid.data.db.PlayerEntity
 import app.aligulacandroid.data.db.RankingEntryEntity
+import app.aligulacandroid.data.db.TeamMemberEntity
 import app.aligulacandroid.domain.AppliedResult
 import app.aligulacandroid.domain.Event
 import app.aligulacandroid.domain.EventMatches
@@ -32,10 +34,13 @@ import app.aligulacandroid.domain.Period
 import app.aligulacandroid.domain.RankingEntry
 import app.aligulacandroid.domain.RemoteDataException
 import app.aligulacandroid.domain.ScoreOutcome
+import app.aligulacandroid.domain.TeamMember
 import app.aligulacandroid.domain.TeamOdds
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 
@@ -230,6 +235,31 @@ class DomainMappersTest {
             ),
             row.toDomain(),
         )
+    }
+
+    @Test
+    fun aPlayerRowSplitsItsAliasesAndSaysWhetherDetailHasLanded() {
+        val fetched = PlayerEntity(
+            id = 485, tag = "Serral", race = "Z", country = "FI", name = "Joona Sotala",
+            aliases = "Serral\n\nJoona\n", rating = 2.79, totalEarnings = 1_234_567, teamId = 505, teamName = "BASILISK",
+            detailFetchedAt = 1L,
+        ).toDomain()
+
+        assertEquals(listOf("Serral", "Joona"), fetched.aliases)
+        assertEquals(2.79, fetched.rating)
+        assertEquals(505, fetched.teamId)
+        assertTrue(fetched.hasDetail)
+
+        val listedOnly = PlayerEntity(id = 1, tag = "X", race = "S", country = null).toDomain()
+        assertEquals(emptyList<String>(), listedOnly.aliases)
+        assertFalse(listedOnly.hasDetail)
+    }
+
+    @Test
+    fun aRosterRowKeepsWhoItIsAndWhetherTheyPlay() {
+        val row = TeamMemberEntity(505, 485, "Serral", "Z", "FI", null, playing = false, since = "2020-01-01")
+
+        assertEquals(TeamMember(playerId = 485, tag = "Serral", race = "Z", country = "FI", name = null, playing = false), row.toDomain())
     }
 
     @Test
