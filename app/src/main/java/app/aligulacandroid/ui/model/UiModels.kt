@@ -5,7 +5,6 @@ import app.aligulacandroid.data.api.MatchDto
 import app.aligulacandroid.data.api.ResultsByDateDto
 import app.aligulacandroid.data.api.H2HPlayerDto
 import app.aligulacandroid.data.api.HeadToHeadDto
-import app.aligulacandroid.data.db.MatchEntity
 import app.aligulacandroid.data.db.PlayerEntity
 import app.aligulacandroid.data.db.RankingEntryEntity
 import app.aligulacandroid.data.db.TeamEntity
@@ -13,6 +12,7 @@ import app.aligulacandroid.data.db.TeamMemberEntity
 import app.aligulacandroid.data.db.TeamRankingEntryEntity
 import app.aligulacandroid.data.repository.RefreshResult
 import app.aligulacandroid.domain.Display
+import app.aligulacandroid.domain.Match
 import app.aligulacandroid.domain.MatchPrediction
 import app.aligulacandroid.domain.RatingScale
 import app.aligulacandroid.domain.RemoteDataException
@@ -107,30 +107,29 @@ data class PlayerMatchUi(
     val offline: Boolean,
 )
 
-fun MatchEntity.toUi(playerId: Int): PlayerMatchUi {
-    val isA = plaId == playerId
-    val own = if (isA) sca else scb
-    val opp = if (isA) scb else sca
+fun Match.toUi(playerId: Int): PlayerMatchUi {
+    val own = if (sideA.playerId == playerId) sideA else sideB
+    val opponent = if (sideA.playerId == playerId) sideB else sideA
     return PlayerMatchUi(
         matchId = id,
-        date = matchDate,
-        ownScore = own,
-        opponentScore = opp,
-        won = own > opp,
-        ownRace = if (isA) rca else rcb,
-        opponentId = if (isA) plbId else plaId,
-        opponentTag = if (isA) plbTag else plaTag,
+        date = date,
+        ownScore = own.score,
+        opponentScore = opponent.score,
+        won = own.score > opponent.score,
+        ownRace = own.race,
+        opponentId = opponent.playerId,
+        opponentTag = opponent.tag,
         // The race actually played in this match, not the opponent's listed race.
-        opponentRace = if (isA) rcb else rca,
-        opponentFlag = Display.flag(if (isA) plbCountry else plaCountry),
-        event = eventName,
+        opponentRace = opponent.race,
+        opponentFlag = Display.flag(opponent.country),
+        event = event?.fullname,
         offline = offline,
     )
 }
 
 /**
- * The same view as [MatchEntity.toUi], straight from the wire model, for pages that are not kept
- * as match rows (head-to-head). The two must agree; UiModelsTest checks that on a real response.
+ * The same view as [Match.toUi], straight from the wire model, for pages that are not kept as
+ * match rows (head-to-head). The two must agree; UiModelsTest checks that on a real response.
  */
 fun MatchDto.toUi(playerId: Int): PlayerMatchUi {
     val isA = pla.id == playerId

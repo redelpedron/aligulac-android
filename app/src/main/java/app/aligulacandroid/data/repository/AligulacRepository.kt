@@ -17,7 +17,6 @@ import app.aligulacandroid.data.cache.CachePolicy
 import app.aligulacandroid.data.cache.SingleFlight
 import app.aligulacandroid.data.db.CacheDao
 import app.aligulacandroid.data.db.CacheEntryEntity
-import app.aligulacandroid.data.db.MatchEntity
 import app.aligulacandroid.data.db.PlayerEntity
 import app.aligulacandroid.data.db.RankingEntryEntity
 import app.aligulacandroid.data.db.ResponseCacheEntity
@@ -26,6 +25,7 @@ import app.aligulacandroid.data.db.TeamMemberEntity
 import app.aligulacandroid.data.db.TeamRankingEntryEntity
 import app.aligulacandroid.domain.EnteredResult
 import app.aligulacandroid.domain.GroupPrediction
+import app.aligulacandroid.domain.Match
 import app.aligulacandroid.domain.MatchPrediction
 import app.aligulacandroid.domain.Period
 import app.aligulacandroid.domain.PredictionFormat
@@ -94,7 +94,8 @@ class AligulacRepository(
 
     fun observePlayers(ids: List<Int>): Flow<List<PlayerEntity>> = dao.observePlayers(ids)
 
-    fun observePlayerMatches(id: Int, limit: Int): Flow<List<MatchEntity>> = dao.observePlayerMatches(id, limit)
+    fun observePlayerMatches(id: Int, limit: Int): Flow<List<Match>> =
+        dao.observePlayerMatches(id, limit).map { rows -> rows.map { it.toDomain() } }
 
     /** Bookkeeping of the first match page, including the player's total match count. */
     fun observePlayerMatchesInfo(id: Int): Flow<CacheEntryEntity?> = dao.observeEntry(playerMatchesKey(id, 0))

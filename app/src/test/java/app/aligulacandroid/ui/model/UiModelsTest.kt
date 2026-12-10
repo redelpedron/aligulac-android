@@ -4,12 +4,15 @@ import app.aligulacandroid.data.api.AligulacJson
 import app.aligulacandroid.data.api.EventDto
 import app.aligulacandroid.data.api.HeadToHeadDto
 import app.aligulacandroid.data.api.ResultsByDateDto
+import app.aligulacandroid.data.repository.toDomain
+import app.aligulacandroid.domain.EventRef
+import app.aligulacandroid.domain.Match
 import app.aligulacandroid.domain.MatchPrediction
+import app.aligulacandroid.domain.MatchSide
 import app.aligulacandroid.domain.RemoteDataException
 import app.aligulacandroid.domain.ScoreOutcome
 import java.io.IOException
 import java.time.LocalDate
-import app.aligulacandroid.data.db.MatchEntity
 import app.aligulacandroid.data.db.PlayerEntity
 import app.aligulacandroid.data.db.RankingEntryEntity
 import app.aligulacandroid.data.db.TeamMemberEntity
@@ -26,15 +29,12 @@ import org.junit.Test
 class UiModelsTest {
 
     // Serral vs Percival, match 499557 from the captured API sample.
-    private val match = MatchEntity(
-        id = 499557, matchDate = "2026-10-16", period = 435,
-        plaId = 485, plaTag = "Serral", plaRace = "Z", plaCountry = "FI",
-        plbId = 19468, plbTag = "Percival", plbRace = "T", plbCountry = "KR",
-        sca = 3, scb = 0, rca = "Z", rcb = "T", bestOf = 5, offline = false, game = "LotV",
-        eventId = 159753, eventName = "Basilisk Big Brain Bouts #130 Match 3",
-        rtaRating = null, rtaVsP = null, rtaVsT = null, rtaVsZ = null,
-        rtbRating = null, rtbVsP = null, rtbVsT = null, rtbVsZ = null,
-        fetchedAt = 0,
+    private val match = Match(
+        id = 499557, date = "2026-10-16",
+        sideA = MatchSide(playerId = 485, tag = "Serral", country = "FI", race = "Z", score = 3),
+        sideB = MatchSide(playerId = 19468, tag = "Percival", country = "KR", race = "T", score = 0),
+        offline = false,
+        event = EventRef(159753, "Basilisk Big Brain Bouts #130 Match 3"),
     )
 
     @Test
@@ -177,7 +177,7 @@ class UiModelsTest {
         assertTrue(page.data.isNotEmpty())
         for (playerId in listOf(page.playerA.id, page.playerB.id)) {
             for (match in page.data) {
-                assertEquals(match.toEntity(fetchedAt = 0).toUi(playerId), match.toUi(playerId))
+                assertEquals(match.toEntity(fetchedAt = 0).toDomain().toUi(playerId), match.toUi(playerId))
             }
         }
     }
