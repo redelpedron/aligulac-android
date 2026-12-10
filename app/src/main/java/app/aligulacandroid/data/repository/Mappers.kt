@@ -1,10 +1,14 @@
 package app.aligulacandroid.data.repository
 
 import app.aligulacandroid.data.api.EventRefDto
+import app.aligulacandroid.data.api.GroupPredictionDto
 import app.aligulacandroid.data.api.MatchDto
+import app.aligulacandroid.data.api.MatchNodeDto
+import app.aligulacandroid.data.api.MatchPredictionDto
 import app.aligulacandroid.data.api.PeriodDto
 import app.aligulacandroid.data.api.PlayerDto
 import app.aligulacandroid.data.api.PlayerLiteDto
+import app.aligulacandroid.data.api.PlayerRefDto
 import app.aligulacandroid.data.api.RankingRowDto
 import app.aligulacandroid.data.api.SearchPlayerDto
 import app.aligulacandroid.data.api.SearchResultDto
@@ -19,11 +23,19 @@ import app.aligulacandroid.data.db.RankingEntryEntity
 import app.aligulacandroid.data.db.TeamEntity
 import app.aligulacandroid.data.db.TeamMemberEntity
 import app.aligulacandroid.data.db.TeamRankingEntryEntity
+import app.aligulacandroid.domain.AppliedResult
 import app.aligulacandroid.domain.EventRef
+import app.aligulacandroid.domain.GroupPrediction
+import app.aligulacandroid.domain.MatchPrediction
 import app.aligulacandroid.domain.Period
+import app.aligulacandroid.domain.PredictedPlayer
 import app.aligulacandroid.domain.RatingScale
+import app.aligulacandroid.domain.ScoreOutcome
 import app.aligulacandroid.domain.SearchPlayer
 import app.aligulacandroid.domain.SearchResults
+import app.aligulacandroid.domain.SimulatedMatch
+import app.aligulacandroid.domain.StandingRow
+import app.aligulacandroid.domain.TeamOdds
 import app.aligulacandroid.domain.TeamRef
 
 /**
@@ -36,6 +48,31 @@ internal fun generationOf(periodId: Int, numGames: Int?, needsRecompute: Boolean
 internal fun PeriodDto.generation(): String = generationOf(id, numGames, needsRecompute)
 
 internal fun PeriodEntity.generation(): String = generationOf(id, numGames, needsRecompute)
+
+internal fun MatchPredictionDto.toDomain() = MatchPrediction(
+    probabilityA = proba,
+    probabilityB = probb,
+    outcomes = outcomes.map { ScoreOutcome(scoreA = it.sca, scoreB = it.scb, probability = it.prob) },
+)
+
+internal fun GroupPredictionDto.toDomain() = GroupPrediction(
+    standings = table.map { StandingRow(player = it.player.toDomain(), probabilities = it.probs) },
+    likelyMatches = meanres.map { it.toDomain() },
+    openMatches = matches.map { it.toDomain() },
+    applied = applied.map { AppliedResult(id = it.id, ok = it.ok, skipped = it.skipped) },
+    teamOdds = if (proba != null && probb != null) TeamOdds(teamA = proba, draw = probDraw, teamB = probb) else null,
+)
+
+internal fun MatchNodeDto.toDomain() = SimulatedMatch(
+    identifier = identifier,
+    stage = eventText,
+    playerA = pla.toDomain(),
+    playerB = plb.toDomain(),
+    scoreA = scoreA,
+    scoreB = scoreB,
+)
+
+internal fun PlayerRefDto.toDomain() = PredictedPlayer(id = id, tag = tag, race = race)
 
 internal fun SearchResultDto.toDomain() = SearchResults(
     query = query,

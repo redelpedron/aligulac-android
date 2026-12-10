@@ -5,7 +5,6 @@ import app.aligulacandroid.data.api.MatchDto
 import app.aligulacandroid.data.api.ResultsByDateDto
 import app.aligulacandroid.data.api.H2HPlayerDto
 import app.aligulacandroid.data.api.HeadToHeadDto
-import app.aligulacandroid.data.api.MatchPredictionDto
 import app.aligulacandroid.data.db.MatchEntity
 import app.aligulacandroid.data.db.PlayerEntity
 import app.aligulacandroid.data.db.RankingEntryEntity
@@ -14,6 +13,7 @@ import app.aligulacandroid.data.db.TeamMemberEntity
 import app.aligulacandroid.data.db.TeamRankingEntryEntity
 import app.aligulacandroid.data.repository.RefreshResult
 import app.aligulacandroid.domain.Display
+import app.aligulacandroid.domain.MatchPrediction
 import app.aligulacandroid.domain.RatingScale
 import app.aligulacandroid.domain.RemoteDataException
 import java.time.LocalDate
@@ -289,12 +289,12 @@ data class MatchPredictionUi(
     val outcomes: List<OutcomeUi>,
 )
 
-fun MatchPredictionDto.toUi(bestOf: Int) = MatchPredictionUi(
+fun MatchPrediction.toUi(bestOf: Int) = MatchPredictionUi(
     bestOf = bestOf,
-    probA = proba.toFloat(),
-    percentA = Display.percent(proba),
-    percentB = Display.percent(probb),
-    outcomes = outcomes.map { OutcomeUi(it.sca, it.scb, Display.percent(it.prob), it.sca > it.scb) },
+    probA = probabilityA.toFloat(),
+    percentA = Display.percent(probabilityA),
+    percentB = Display.percent(probabilityB),
+    outcomes = outcomes.map { OutcomeUi(it.scoreA, it.scoreB, Display.percent(it.probability), it.scoreA > it.scoreB) },
 )
 
 /** A match seen neutrally, as in results lists: A on the left, B on the right. */

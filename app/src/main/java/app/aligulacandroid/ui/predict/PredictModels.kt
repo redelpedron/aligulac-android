@@ -1,8 +1,8 @@
 package app.aligulacandroid.ui.predict
 
-import app.aligulacandroid.data.api.GroupPredictionDto
 import app.aligulacandroid.domain.Display
 import app.aligulacandroid.domain.EnteredResult
+import app.aligulacandroid.domain.GroupPrediction
 import app.aligulacandroid.domain.PredictionFormat
 import app.aligulacandroid.ui.picker.PickedPlayer
 
@@ -106,26 +106,24 @@ private fun ordinal(n: Int): String = n.toString() + when {
     else -> "th"
 }
 
-fun GroupPredictionDto.toUi(mode: PredictMode, entered: List<EnteredResult> = emptyList()): GroupPredictionUi {
+fun GroupPrediction.toUi(mode: PredictMode, entered: List<EnteredResult> = emptyList()): GroupPredictionUi {
     val byId = entered.associateBy { it.matchId }
-    val width = table.maxOfOrNull { it.probs.size } ?: 0
+    val width = standings.maxOfOrNull { it.probabilities.size } ?: 0
     return GroupPredictionUi(
         columns = placementColumns(mode, width),
-        rows = table.map { row ->
-            PlacementRowUi(row.player.id, row.player.tag, row.player.race, row.probs.map(Display::percent))
+        rows = standings.map { row ->
+            PlacementRowUi(row.player.id, row.player.tag, row.player.race, row.probabilities.map(Display::percent))
         },
-        teamOdds = if (proba != null && probb != null) {
-            TeamOddsUi(Display.percent(proba), probDraw?.let(Display::percent), Display.percent(probb))
-        } else {
-            null
+        teamOdds = teamOdds?.let {
+            TeamOddsUi(Display.percent(it.teamA), it.draw?.let(Display::percent), Display.percent(it.teamB))
         },
-        likely = meanres.map {
-            LikelyMatchUi(it.eventText, it.pla.tag, it.pla.race, it.plb.tag, it.plb.race, it.scoreA, it.scoreB)
+        likely = likelyMatches.map {
+            LikelyMatchUi(it.stage, it.playerA.tag, it.playerA.race, it.playerB.tag, it.playerB.race, it.scoreA, it.scoreB)
         },
-        openMatches = matches
-            .filter { it.pla.id != 0 && it.plb.id != 0 } // skip byes
+        openMatches = openMatches
+            .filter { it.playerA.id != 0 && it.playerB.id != 0 } // skip byes
             .map {
-                OpenMatchUi(it.identifier, it.eventText, it.pla.tag, it.pla.race, it.plb.tag, it.plb.race, byId[it.identifier])
+                OpenMatchUi(it.identifier, it.stage, it.playerA.tag, it.playerA.race, it.playerB.tag, it.playerB.race, byId[it.identifier])
             },
         rejected = applied.filter { !it.ok }.map { "${it.id}: ${it.skipped ?: "not applied"}" },
     )
