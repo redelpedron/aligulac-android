@@ -3,11 +3,10 @@ package app.aligulacandroid.ui.model
 import app.aligulacandroid.data.api.AligulacJson
 import app.aligulacandroid.data.api.EventDto
 import app.aligulacandroid.data.api.HeadToHeadDto
-import app.aligulacandroid.data.api.MatchPredictionDto
-import app.aligulacandroid.data.api.PlayerRefDto
-import app.aligulacandroid.data.api.PredictionOutcomeDto
 import app.aligulacandroid.data.api.ResultsByDateDto
+import app.aligulacandroid.domain.MatchPrediction
 import app.aligulacandroid.domain.RemoteDataException
+import app.aligulacandroid.domain.ScoreOutcome
 import java.io.IOException
 import java.time.LocalDate
 import app.aligulacandroid.data.db.MatchEntity
@@ -185,11 +184,10 @@ class UiModelsTest {
 
     @Test
     fun matchPredictionPercentages() {
-        val ui = MatchPredictionDto(
-            players = listOf(PlayerRefDto(49, "Maru"), PlayerRefDto(485, "Serral")),
-            proba = 0.3124,
-            probb = 0.6876,
-            outcomes = listOf(PredictionOutcomeDto(0.2, 2, 0), PredictionOutcomeDto(0.35, 0, 2)),
+        val ui = MatchPrediction(
+            probabilityA = 0.3124,
+            probabilityB = 0.6876,
+            outcomes = listOf(ScoreOutcome(2, 0, 0.2), ScoreOutcome(0, 2, 0.35)),
         ).toUi(bestOf = 3)
 
         assertEquals("31.2%", ui.percentA)

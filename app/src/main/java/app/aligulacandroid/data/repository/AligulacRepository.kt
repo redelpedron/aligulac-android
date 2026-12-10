@@ -25,6 +25,8 @@ import app.aligulacandroid.data.db.TeamEntity
 import app.aligulacandroid.data.db.TeamMemberEntity
 import app.aligulacandroid.data.db.TeamRankingEntryEntity
 import app.aligulacandroid.domain.EnteredResult
+import app.aligulacandroid.domain.GroupPrediction
+import app.aligulacandroid.domain.MatchPrediction
 import app.aligulacandroid.domain.Period
 import app.aligulacandroid.domain.PredictionFormat
 import app.aligulacandroid.domain.RemoteDataException
@@ -261,7 +263,7 @@ class AligulacRepository(
     }
 
     /** Cached per rating generation, so a prediction is recomputed only when ratings move. */
-    suspend fun predictMatch(playerA: Int, playerB: Int, bestOf: Int): MatchPredictionDto {
+    suspend fun predictMatch(playerA: Int, playerB: Int, bestOf: Int): MatchPrediction {
         require(bestOf > 0 && bestOf % 2 == 1) { "bestOf must be a positive odd number, was $bestOf" }
         val key = "predict-match|$playerA|$playerB|$bestOf"
         return flights.run(key) {
@@ -269,7 +271,7 @@ class AligulacRepository(
             cachedResponse(key, CachePolicies.PREDICTION, MatchPredictionDto.serializer(), generation) {
                 source.predictMatch(playerA, playerB, bestOf)
             }
-        }
+        }.toDomain()
     }
 
     /**
@@ -297,7 +299,7 @@ class AligulacRepository(
         players: List<Int>,
         bestOf: Int,
         results: List<EnteredResult> = emptyList(),
-    ): GroupPredictionDto {
+    ): GroupPrediction {
         require(bestOf > 0 && bestOf % 2 == 1) { "bestOf must be a positive odd number, was $bestOf" }
         val key = "predict-${format.wire}|${players.joinToString(",")}|$bestOf|${results.toQueryValue().orEmpty()}"
         return flights.run(key) {
@@ -305,7 +307,7 @@ class AligulacRepository(
             cachedResponse(key, CachePolicies.PREDICTION, GroupPredictionDto.serializer(), generation) {
                 source.predictGroup(format, players, bestOf, results)
             }
-        }
+        }.toDomain()
     }
 
     /** The device's current date, from the same clock the cache uses. */

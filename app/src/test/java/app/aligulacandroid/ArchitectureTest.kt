@@ -86,7 +86,6 @@ class ArchitectureTest {
         "ui/model/UiModels.kt -> data.api.H2HPlayerDto",
         "ui/model/UiModels.kt -> data.api.HeadToHeadDto",
         "ui/model/UiModels.kt -> data.api.MatchDto",
-        "ui/model/UiModels.kt -> data.api.MatchPredictionDto",
         "ui/model/UiModels.kt -> data.api.ResultsByDateDto",
         "ui/model/UiModels.kt -> data.db.MatchEntity",
         "ui/model/UiModels.kt -> data.db.PlayerEntity",
@@ -94,7 +93,6 @@ class ArchitectureTest {
         "ui/model/UiModels.kt -> data.db.TeamEntity",
         "ui/model/UiModels.kt -> data.db.TeamMemberEntity",
         "ui/model/UiModels.kt -> data.db.TeamRankingEntryEntity",
-        "ui/predict/PredictModels.kt -> data.api.GroupPredictionDto",
         )
     }
 }

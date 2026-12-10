@@ -2,7 +2,10 @@ package app.aligulacandroid.ui.predict
 
 import app.aligulacandroid.data.api.AligulacJson
 import app.aligulacandroid.data.api.GroupPredictionDto
+import app.aligulacandroid.data.repository.toDomain
 import app.aligulacandroid.domain.EnteredResult
+import app.aligulacandroid.domain.GroupPrediction
+import app.aligulacandroid.domain.TeamOdds
 import app.aligulacandroid.ui.picker.PickedPlayer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -11,10 +14,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PredictModelsTest {
-    private fun fixture(name: String): GroupPredictionDto = AligulacJson.decodeFromString(
+    private fun fixture(name: String): GroupPrediction = AligulacJson.decodeFromString(
         GroupPredictionDto.serializer(),
         requireNotNull(javaClass.getResource("/fixtures/$name")).readText(),
-    )
+    ).toDomain()
 
     private fun p(id: Int) = PickedPlayer(id, "P$id", "Z")
 
@@ -44,7 +47,13 @@ class PredictModelsTest {
 
     @Test
     fun proleagueShowsTeamOdds() {
-        val ui = GroupPredictionDto(format = "proleague", proba = 0.55, probb = 0.35, probDraw = 0.1).toUi(PredictMode.PROLEAGUE)
+        val ui = GroupPrediction(
+            standings = emptyList(),
+            likelyMatches = emptyList(),
+            openMatches = emptyList(),
+            applied = emptyList(),
+            teamOdds = TeamOdds(teamA = 0.55, draw = 0.1, teamB = 0.35),
+        ).toUi(PredictMode.PROLEAGUE)
 
         assertEquals("55.0%", ui.teamOdds?.teamA)
         assertEquals("10.0%", ui.teamOdds?.draw)
