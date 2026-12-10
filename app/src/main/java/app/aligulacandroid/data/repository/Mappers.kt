@@ -3,6 +3,8 @@ package app.aligulacandroid.data.repository
 import app.aligulacandroid.data.api.EventDto
 import app.aligulacandroid.data.api.EventRefDto
 import app.aligulacandroid.data.api.GroupPredictionDto
+import app.aligulacandroid.data.api.H2HPlayerDto
+import app.aligulacandroid.data.api.HeadToHeadDto
 import app.aligulacandroid.data.api.MatchDto
 import app.aligulacandroid.data.api.MatchNodeDto
 import app.aligulacandroid.data.api.MatchPredictionDto
@@ -33,6 +35,8 @@ import app.aligulacandroid.domain.Event
 import app.aligulacandroid.domain.EventMatches
 import app.aligulacandroid.domain.EventRef
 import app.aligulacandroid.domain.GroupPrediction
+import app.aligulacandroid.domain.HeadToHead
+import app.aligulacandroid.domain.HeadToHeadPlayer
 import app.aligulacandroid.domain.Match
 import app.aligulacandroid.domain.MatchPage
 import app.aligulacandroid.domain.MatchPrediction
@@ -62,6 +66,24 @@ internal fun generationOf(periodId: Int, numGames: Int?, needsRecompute: Boolean
 internal fun PeriodDto.generation(): String = generationOf(id, numGames, needsRecompute)
 
 internal fun PeriodEntity.generation(): String = generationOf(id, numGames, needsRecompute)
+
+internal fun HeadToHeadDto.toDomain() = HeadToHead(
+    playerA = playerA.toDomain(),
+    playerB = playerB.toDomain(),
+    matchesA = summary.matchesA,
+    matchesB = summary.matchesB,
+    gamesA = summary.gamesA,
+    gamesB = summary.gamesB,
+    meetings = Page(data = data, page = page).toDomain(),
+)
+
+internal fun H2HPlayerDto.toDomain() = HeadToHeadPlayer(
+    id = id,
+    tag = tag,
+    race = race,
+    country = country,
+    name = (displayName ?: name)?.takeIf { it.isNotBlank() },
+)
 
 internal fun ResultsByDateDto.toDomain() = DayResults(
     date = parseDay(date),

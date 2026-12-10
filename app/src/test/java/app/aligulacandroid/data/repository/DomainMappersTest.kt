@@ -5,6 +5,8 @@ import app.aligulacandroid.data.api.AppliedResultDto
 import app.aligulacandroid.data.api.EventDto
 import app.aligulacandroid.data.api.EventRefDto
 import app.aligulacandroid.data.api.GroupPredictionDto
+import app.aligulacandroid.data.api.H2HPlayerDto
+import app.aligulacandroid.data.api.HeadToHeadDto
 import app.aligulacandroid.data.api.MatchDto
 import app.aligulacandroid.data.api.MatchPredictionDto
 import app.aligulacandroid.data.api.Page
@@ -186,6 +188,26 @@ class DomainMappersTest {
         } catch (expected: RemoteDataException.Malformed) {
             // the ViewModel shows this as an error line
         }
+    }
+
+    @Test
+    fun headToHeadFromTheCapturedResponse() {
+        val raw = requireNotNull(javaClass.getResource("/fixtures/h2h_49_485.json")).readText()
+        val record = AligulacJson.decodeFromString(HeadToHeadDto.serializer(), raw).toDomain()
+
+        assertEquals("Maru", record.playerA.tag)
+        assertEquals("Cho Seong Ju", record.playerA.name) // the display name wins over the Korean name
+        assertEquals(9 to 26, record.matchesA to record.matchesB)
+        assertEquals(34 to 72, record.gamesA to record.gamesB)
+        assertEquals(2, record.meetings.matches.size)
+        assertEquals(37, record.meetings.total)
+        assertEquals(PageCursor(mapOf("offset" to "2")), record.meetings.next)
+    }
+
+    @Test
+    fun aBlankPlayerNameIsNoName() {
+        assertNull(H2HPlayerDto(id = 1, tag = "X", race = "T", displayName = "  ", name = "").toDomain().name)
+        assertEquals("Real", H2HPlayerDto(id = 1, tag = "X", race = "T", displayName = null, name = "Real").toDomain().name)
     }
 
     @Test

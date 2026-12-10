@@ -1,8 +1,5 @@
 package app.aligulacandroid.ui.model
 
-import app.aligulacandroid.data.api.MatchDto
-import app.aligulacandroid.data.api.H2HPlayerDto
-import app.aligulacandroid.data.api.HeadToHeadDto
 import app.aligulacandroid.data.db.PlayerEntity
 import app.aligulacandroid.data.db.RankingEntryEntity
 import app.aligulacandroid.data.db.TeamEntity
@@ -12,6 +9,8 @@ import app.aligulacandroid.data.repository.RefreshResult
 import app.aligulacandroid.domain.DayResults
 import app.aligulacandroid.domain.Display
 import app.aligulacandroid.domain.Event
+import app.aligulacandroid.domain.HeadToHead
+import app.aligulacandroid.domain.HeadToHeadPlayer
 import app.aligulacandroid.domain.Match
 import app.aligulacandroid.domain.MatchPrediction
 import app.aligulacandroid.domain.RatingScale
@@ -127,32 +126,6 @@ fun Match.toUi(playerId: Int): PlayerMatchUi {
     )
 }
 
-/**
- * The same view as [Match.toUi], straight from the wire model, for pages that are not kept as
- * match rows (head-to-head). The two must agree; UiModelsTest checks that on a real response.
- */
-fun MatchDto.toUi(playerId: Int): PlayerMatchUi {
-    val isA = pla.id == playerId
-    val own = if (isA) sca else scb
-    val opp = if (isA) scb else sca
-    val opponent = if (isA) plb else pla
-    return PlayerMatchUi(
-        matchId = id,
-        date = date,
-        ownScore = own,
-        opponentScore = opp,
-        won = own > opp,
-        ownRace = if (isA) rca else rcb,
-        opponentId = opponent.id,
-        opponentTag = opponent.tag,
-        // The race actually played in this match, not the opponent's listed race.
-        opponentRace = if (isA) rcb else rca,
-        opponentFlag = Display.flag(opponent.country),
-        event = eventobj?.fullname,
-        offline = offline,
-    )
-}
-
 data class TeamRowUi(
     /** Position among the active teams shown. */
     val rank: Int,
@@ -258,23 +231,23 @@ data class HeadToHeadUi(
     val totalMatches: Int,
 )
 
-private fun H2HPlayerDto.toSide() = SideUi(
+private fun HeadToHeadPlayer.toSide() = SideUi(
     id = id,
     tag = tag,
     race = race,
     flag = Display.flag(country),
-    name = (displayName ?: name)?.takeIf { it.isNotBlank() },
+    name = name,
 )
 
-fun HeadToHeadDto.toUi() = HeadToHeadUi(
+fun HeadToHead.toUi() = HeadToHeadUi(
     a = playerA.toSide(),
     b = playerB.toSide(),
-    matchesA = summary.matchesA,
-    matchesB = summary.matchesB,
-    gamesA = summary.gamesA,
-    gamesB = summary.gamesB,
-    matches = data.map { it.toUi(playerA.id) },
-    totalMatches = page.total ?: data.size,
+    matchesA = matchesA,
+    matchesB = matchesB,
+    gamesA = gamesA,
+    gamesB = gamesB,
+    matches = meetings.matches.map { it.toUi(playerA.id) },
+    totalMatches = meetings.total ?: meetings.matches.size,
 )
 
 data class OutcomeUi(val scoreA: Int, val scoreB: Int, val probability: String, val aWins: Boolean)

@@ -2,8 +2,8 @@ package app.aligulacandroid.ui.h2h
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.aligulacandroid.data.api.nextPageQuery
 import app.aligulacandroid.data.repository.AligulacRepository
+import app.aligulacandroid.domain.PageCursor
 import app.aligulacandroid.domain.RemoteDataException
 import app.aligulacandroid.ui.model.HeadToHeadUi
 import app.aligulacandroid.ui.model.MatchPredictionUi
@@ -24,7 +24,7 @@ data class HeadToHeadUiState(
     /** Matches from pages after the first, appended by "Load more". */
     val moreMatches: List<PlayerMatchUi> = emptyList(),
     /** Where the next page starts; null when everything is shown. */
-    val nextPage: Map<String, String>? = null,
+    val nextPage: PageCursor? = null,
     val loadingMore: Boolean = false,
     val bestOf: Int = 3,
     val predicting: Boolean = false,
@@ -60,8 +60,8 @@ class HeadToHeadViewModel(
                 mutableState.update {
                     it.copy(
                         loadingMore = false,
-                        moreMatches = it.moreMatches + page.data.map { m -> m.toUi(playerA) },
-                        nextPage = page.page.nextPageQuery(),
+                        moreMatches = it.moreMatches + page.meetings.matches.map { m -> m.toUi(playerA) },
+                        nextPage = page.meetings.next,
                     )
                 }
             } catch (e: RemoteDataException) {
@@ -79,14 +79,14 @@ class HeadToHeadViewModel(
         viewModelScope.launch {
             mutableState.update { it.copy(loading = true) }
             try {
-                val dto = repository.headToHead(playerA, playerB, force = force)
+                val h2h = repository.headToHead(playerA, playerB, force = force)
                 mutableState.update {
                     it.copy(
                         loading = false,
-                        record = dto.toUi(),
+                        record = h2h.toUi(),
                         error = null,
                         moreMatches = emptyList(),
-                        nextPage = dto.page.nextPageQuery(),
+                        nextPage = h2h.meetings.next,
                     )
                 }
             } catch (e: RemoteDataException) {

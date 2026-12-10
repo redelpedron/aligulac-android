@@ -28,6 +28,7 @@ import app.aligulacandroid.data.api.TeamMemberPlayerDto
 import app.aligulacandroid.data.api.wire
 import app.aligulacandroid.data.cache.CachePolicy
 import app.aligulacandroid.domain.EnteredResult
+import app.aligulacandroid.domain.PageCursor
 import app.aligulacandroid.domain.PredictionFormat
 import app.aligulacandroid.domain.RemoteDataException
 import app.aligulacandroid.domain.TeamSort
@@ -444,8 +445,8 @@ class AligulacRepositoryTest {
     @Test
     fun followUpPagesAreRequestedAndCachedSeparately() = runBlocking {
         repo.headToHead(49, 485)
-        repo.headToHead(49, 485, after = mapOf("offset" to "50"))
-        repo.headToHead(49, 485, after = mapOf("offset" to "50"))
+        repo.headToHead(49, 485, after = PageCursor(mapOf("offset" to "50")))
+        repo.headToHead(49, 485, after = PageCursor(mapOf("offset" to "50")))
 
         assertEquals(listOf(emptyMap(), mapOf("offset" to "50")), source.h2hPages)
     }
