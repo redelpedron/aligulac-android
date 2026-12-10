@@ -1,13 +1,17 @@
 package app.aligulacandroid.data.repository
 
+import app.aligulacandroid.data.api.EventRefDto
 import app.aligulacandroid.data.api.MatchDto
 import app.aligulacandroid.data.api.PeriodDto
 import app.aligulacandroid.data.api.PlayerDto
 import app.aligulacandroid.data.api.PlayerLiteDto
 import app.aligulacandroid.data.api.RankingRowDto
+import app.aligulacandroid.data.api.SearchPlayerDto
+import app.aligulacandroid.data.api.SearchResultDto
 import app.aligulacandroid.data.api.TeamDetailDto
 import app.aligulacandroid.data.api.TeamDto
 import app.aligulacandroid.data.api.TeamMemberDto
+import app.aligulacandroid.data.api.TeamRefDto
 import app.aligulacandroid.data.db.MatchEntity
 import app.aligulacandroid.data.db.PeriodEntity
 import app.aligulacandroid.data.db.PlayerEntity
@@ -15,8 +19,12 @@ import app.aligulacandroid.data.db.RankingEntryEntity
 import app.aligulacandroid.data.db.TeamEntity
 import app.aligulacandroid.data.db.TeamMemberEntity
 import app.aligulacandroid.data.db.TeamRankingEntryEntity
+import app.aligulacandroid.domain.EventRef
 import app.aligulacandroid.domain.Period
 import app.aligulacandroid.domain.RatingScale
+import app.aligulacandroid.domain.SearchPlayer
+import app.aligulacandroid.domain.SearchResults
+import app.aligulacandroid.domain.TeamRef
 
 /**
  * Identifies one state of the server's ratings. It changes when a new period starts or when games
@@ -28,6 +36,26 @@ internal fun generationOf(periodId: Int, numGames: Int?, needsRecompute: Boolean
 internal fun PeriodDto.generation(): String = generationOf(id, numGames, needsRecompute)
 
 internal fun PeriodEntity.generation(): String = generationOf(id, numGames, needsRecompute)
+
+internal fun SearchResultDto.toDomain() = SearchResults(
+    query = query,
+    players = players.map { it.toDomain() },
+    teams = teams.map { it.toDomain() },
+    events = events.map { it.toDomain() },
+)
+
+internal fun SearchPlayerDto.toDomain() = SearchPlayer(
+    id = id,
+    tag = tag,
+    race = race,
+    country = country,
+    name = name,
+    teams = teams.map { it.toDomain() },
+)
+
+internal fun TeamRefDto.toDomain() = TeamRef(id = id, name = name, shortname = shortname)
+
+internal fun EventRefDto.toDomain() = EventRef(id = id, fullname = fullname)
 
 internal fun PeriodEntity.toDomain() = Period(id = id, startDate = startDate, endDate = endDate)
 

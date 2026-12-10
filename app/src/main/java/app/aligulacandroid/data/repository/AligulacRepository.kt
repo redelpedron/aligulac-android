@@ -28,6 +28,7 @@ import app.aligulacandroid.domain.EnteredResult
 import app.aligulacandroid.domain.Period
 import app.aligulacandroid.domain.PredictionFormat
 import app.aligulacandroid.domain.RemoteDataException
+import app.aligulacandroid.domain.SearchResults
 import app.aligulacandroid.domain.TeamSort
 import java.time.Instant
 import java.time.LocalDate
@@ -248,7 +249,7 @@ class AligulacRepository(
     // --- Whole-response lookups ---
 
     /** Cached for a day per normalised query. Falls back to a stale result when offline. */
-    suspend fun search(query: String): SearchResultDto {
+    suspend fun search(query: String): SearchResults {
         val normalized = query.trim().lowercase()
         require(normalized.isNotEmpty()) { "query must not be blank" }
         val key = "search|$normalized"
@@ -256,7 +257,7 @@ class AligulacRepository(
             cachedResponse(key, CachePolicies.SEARCH, SearchResultDto.serializer(), generation = null) {
                 source.search(normalized)
             }
-        }
+        }.toDomain()
     }
 
     /** Cached per rating generation, so a prediction is recomputed only when ratings move. */
