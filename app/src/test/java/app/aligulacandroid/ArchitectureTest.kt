@@ -79,9 +79,6 @@ class ArchitectureTest {
     private companion object {
         const val APP = "app.aligulacandroid"
 
-        val KNOWN_LEAKS = setOf(
-        "ui/model/UiModels.kt -> data.db.TeamEntity",
-        "ui/model/UiModels.kt -> data.db.TeamRankingEntryEntity",
-        )
+        val KNOWN_LEAKS = emptySet<String>()
     }
 }

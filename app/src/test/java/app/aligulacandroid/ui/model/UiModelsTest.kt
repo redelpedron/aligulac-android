@@ -13,10 +13,11 @@ import app.aligulacandroid.domain.Player
 import app.aligulacandroid.domain.RankingEntry
 import app.aligulacandroid.domain.RemoteDataException
 import app.aligulacandroid.domain.ScoreOutcome
+import app.aligulacandroid.domain.Team
 import app.aligulacandroid.domain.TeamMember
+import app.aligulacandroid.domain.TeamStanding
 import java.io.IOException
 import java.time.LocalDate
-import app.aligulacandroid.data.db.TeamRankingEntryEntity
 import app.aligulacandroid.data.repository.RefreshResult
 import app.aligulacandroid.domain.Display
 import org.junit.Assert.assertEquals
@@ -132,10 +133,9 @@ class UiModelsTest {
 
     @Test
     fun teamRowsHideInactiveAndRespectSmallRosterSentinel() {
-        fun entry(i: Int, active: Boolean, rating: Double?, small: Boolean) = TeamRankingEntryEntity(
-            sortKey = "ALL_KILL", listIndex = i, teamId = 100 + i, name = "Team $i", shortName = "T$i",
-            active = active, meanRating = rating, smallRoster = small, scoreAk = 1.234, scorePl = null,
-            numPlayers = 3,
+        fun entry(i: Int, active: Boolean, rating: Double?, small: Boolean) = TeamStanding(
+            teamId = 100 + i, name = "Team $i", shortName = "T$i", active = active, meanRating = rating,
+            smallRoster = small, allKillScore = 1.234, proleagueScore = null, playerCount = 3,
         )
         val rows = listOf(
             entry(0, active = true, rating = 1.5, small = false),
@@ -212,6 +212,19 @@ class UiModelsTest {
         assertNull(event().toUi().dates)
         assertEquals("Category", event(type = "category").toUi().kind)
         assertEquals("x", event().toUi().name)
+    }
+
+    @Test
+    fun teamHeaderHidesAShortNameThatRepeatsTheNameAndTheSmallRosterSentinel() {
+        val team = Team(
+            id = 505, name = "BASILISK", shortName = "BASILISK", meanRating = -10.0, smallRoster = true,
+            allKillScore = 2.0, proleagueScore = null, founded = "2019-03-01", disbanded = null,
+        ).toUi()
+
+        assertNull(team.shortName)
+        assertNull(team.rating)
+        assertEquals("2.00", team.allKill)
+        assertEquals("2019-03-01", team.founded)
     }
 
     @Test

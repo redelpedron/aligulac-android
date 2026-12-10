@@ -21,7 +21,9 @@ import app.aligulacandroid.data.db.MatchEntity
 import app.aligulacandroid.data.db.PeriodEntity
 import app.aligulacandroid.data.db.PlayerEntity
 import app.aligulacandroid.data.db.RankingEntryEntity
+import app.aligulacandroid.data.db.TeamEntity
 import app.aligulacandroid.data.db.TeamMemberEntity
+import app.aligulacandroid.data.db.TeamRankingEntryEntity
 import app.aligulacandroid.domain.AppliedResult
 import app.aligulacandroid.domain.Event
 import app.aligulacandroid.domain.EventMatches
@@ -34,8 +36,10 @@ import app.aligulacandroid.domain.Period
 import app.aligulacandroid.domain.RankingEntry
 import app.aligulacandroid.domain.RemoteDataException
 import app.aligulacandroid.domain.ScoreOutcome
+import app.aligulacandroid.domain.Team
 import app.aligulacandroid.domain.TeamMember
 import app.aligulacandroid.domain.TeamOdds
+import app.aligulacandroid.domain.TeamStanding
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -260,6 +264,21 @@ class DomainMappersTest {
         val row = TeamMemberEntity(505, 485, "Serral", "Z", "FI", null, playing = false, since = "2020-01-01")
 
         assertEquals(TeamMember(playerId = 485, tag = "Serral", race = "Z", country = "FI", name = null, playing = false), row.toDomain())
+    }
+
+    @Test
+    fun aTeamPageRowAndARankingRowKeepTheirOwnFields() {
+        val page = TeamEntity(
+            id = 505, name = "BASILISK", shortName = "BSLSK", active = true, meanRating = 1.5, smallRoster = false,
+            scoreAk = 2.0, scorePl = 3.0, founded = "2019-03-01", disbanded = null, fetchedAt = 1L,
+        )
+        val listRow = TeamRankingEntryEntity(
+            sortKey = "ALL_KILL", listIndex = 4, teamId = 505, name = "BASILISK", shortName = "BSLSK", active = false,
+            meanRating = 1.5, smallRoster = false, scoreAk = 2.0, scorePl = 3.0, numPlayers = 12,
+        )
+
+        assertEquals(Team(505, "BASILISK", "BSLSK", 1.5, false, 2.0, 3.0, "2019-03-01", null), page.toDomain())
+        assertEquals(TeamStanding(505, "BASILISK", "BSLSK", false, 1.5, false, 2.0, 3.0, 12), listRow.toDomain())
     }
 
     @Test

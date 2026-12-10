@@ -18,8 +18,6 @@ import app.aligulacandroid.data.cache.SingleFlight
 import app.aligulacandroid.data.db.CacheDao
 import app.aligulacandroid.data.db.CacheEntryEntity
 import app.aligulacandroid.data.db.ResponseCacheEntity
-import app.aligulacandroid.data.db.TeamEntity
-import app.aligulacandroid.data.db.TeamRankingEntryEntity
 import app.aligulacandroid.domain.DayResults
 import app.aligulacandroid.domain.EnteredResult
 import app.aligulacandroid.domain.Event
@@ -35,8 +33,10 @@ import app.aligulacandroid.domain.PredictionFormat
 import app.aligulacandroid.domain.RankingEntry
 import app.aligulacandroid.domain.RemoteDataException
 import app.aligulacandroid.domain.SearchResults
+import app.aligulacandroid.domain.Team
 import app.aligulacandroid.domain.TeamMember
 import app.aligulacandroid.domain.TeamSort
+import app.aligulacandroid.domain.TeamStanding
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -106,11 +106,12 @@ class AligulacRepository(
     /** How many matches the player has in all; known once the first page of matches is cached. */
     fun observePlayerMatchesTotal(id: Int): Flow<Int?> = dao.observeEntry(playerMatchesKey(id, 0)).map { it?.total }
 
-    fun observeTeamRankings(sort: TeamSort): Flow<List<TeamRankingEntryEntity>> = dao.observeTeamRankings(sort.name)
+    fun observeTeamRankings(sort: TeamSort): Flow<List<TeamStanding>> =
+        dao.observeTeamRankings(sort.name).map { rows -> rows.map { it.toDomain() } }
 
     fun observeTeamRankingsTotal(sort: TeamSort): Flow<Int?> = dao.observeEntry(teamRankingsKey(sort, 0)).map { it?.total }
 
-    fun observeTeam(id: Int): Flow<TeamEntity?> = dao.observeTeam(id)
+    fun observeTeam(id: Int): Flow<Team?> = dao.observeTeam(id).map { it?.toDomain() }
 
     fun observeTeamMembers(id: Int): Flow<List<TeamMember>> = dao.observeTeamMembers(id).map { rows -> rows.map { it.toDomain() } }
 
