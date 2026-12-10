@@ -27,6 +27,7 @@ import app.aligulacandroid.domain.DayResults
 import app.aligulacandroid.domain.EnteredResult
 import app.aligulacandroid.domain.Event
 import app.aligulacandroid.domain.GroupPrediction
+import app.aligulacandroid.domain.HeadToHead
 import app.aligulacandroid.domain.Match
 import app.aligulacandroid.domain.MatchPage
 import app.aligulacandroid.domain.MatchPrediction
@@ -286,16 +287,17 @@ class AligulacRepository(
     suspend fun headToHead(
         playerA: Int,
         playerB: Int,
-        after: Map<String, String> = emptyMap(),
+        after: PageCursor? = null,
         force: Boolean = false,
-    ): HeadToHeadDto {
-        val key = "h2h|$playerA|$playerB" + pageSuffix(after)
+    ): HeadToHead {
+        val query = after?.query.orEmpty()
+        val key = "h2h|$playerA|$playerB" + pageSuffix(query)
         return flights.run(key) {
             val generation = currentGeneration()
             cachedResponse(key, CachePolicies.PLAYER_MATCHES, HeadToHeadDto.serializer(), generation, force) {
-                source.headToHead(playerA, playerB, limit = AligulacSource.DEFAULT_PAGE_SIZE, after = after)
+                source.headToHead(playerA, playerB, limit = AligulacSource.DEFAULT_PAGE_SIZE, after = query)
             }
-        }
+        }.toDomain()
     }
 
     /** Group/bracket simulation, cached per line-up and rating generation like match predictions. */
