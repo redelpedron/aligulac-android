@@ -49,10 +49,9 @@ To refresh it, run `./gradlew wrapper --gradle-version 9.9.1` once and commit th
 
 ## AI disclosure
 
-This project was developed with substantial help from an AI model, [Claude](https://claude.ai)
-by Anthropic (Claude Opus 5.5 for the original work). Claude wrote or revised much of the
-application code, unit tests, build and CI configuration, and documentation, working from the
+This project was developed with substantial help from [Claude](https://claude.ai), an AI
+assistant by Anthropic. Claude wrote or revised much of the application code, unit tests, build and CI configuration, and documentation, working from the
 maintainer's requirements. The maintainer decides what goes into this repository and is
 responsible for it.
 
-AI involvement is recorded here rather than as co-author trailers in commit messages.
+AI involvement is recorded here rather than as co-author trailers or links in commit messages.
