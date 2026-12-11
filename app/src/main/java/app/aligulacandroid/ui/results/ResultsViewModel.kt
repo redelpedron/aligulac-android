@@ -10,6 +10,7 @@ import app.aligulacandroid.ui.model.toUi
 import app.aligulacandroid.ui.model.userMessage
 import java.time.LocalDate
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -55,7 +56,9 @@ class ResultsViewModel(private val repository: AligulacRepository) : ViewModel()
     private fun show(date: LocalDate) {
         if (date == mutableState.value.date && mutableState.value.results != null) return
         mutableState.value = stateFor(date)
-        load(force = false)
+        // Paging through days with quick taps should fetch only the day the user stops on: each
+        // tap cancels the previous wait, so skipped days cost no request.
+        load(force = false, settleMillis = NAVIGATION_SETTLE_MILLIS)
     }
 
     private fun stateFor(date: LocalDate) = ResultsUiState(
@@ -64,11 +67,12 @@ class ResultsViewModel(private val repository: AligulacRepository) : ViewModel()
         canGoForward = date.isBefore(repository.today()),
     )
 
-    private fun load(force: Boolean) {
+    private fun load(force: Boolean, settleMillis: Long = 0) {
         loadJob?.cancel()
         val date = mutableState.value.date
         mutableState.update { it.copy(loading = true) }
         loadJob = viewModelScope.launch {
+            if (settleMillis > 0) delay(settleMillis)
             try {
                 val results = repository.results(date, force).toUi()
                 mutableState.update { it.copy(loading = false, results = results, error = null) }
@@ -76,5 +80,9 @@ class ResultsViewModel(private val repository: AligulacRepository) : ViewModel()
                 mutableState.update { it.copy(loading = false, error = e.userMessage()) }
             }
         }
+    }
+
+    private companion object {
+        const val NAVIGATION_SETTLE_MILLIS = 300L
     }
 }

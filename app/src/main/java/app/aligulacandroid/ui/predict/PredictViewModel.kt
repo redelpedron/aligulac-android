@@ -8,6 +8,7 @@ import app.aligulacandroid.domain.RemoteDataException
 import app.aligulacandroid.ui.model.userMessage
 import app.aligulacandroid.ui.picker.PickedPlayer
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -53,7 +54,8 @@ class PredictViewModel(private val repository: AligulacRepository) : ViewModel()
             val others = state.results.filterNot { it.matchId == matchId }
             state.copy(results = if (score == null) others else others + EnteredResult(matchId, score.first, score.second))
         }
-        predict()
+        // Scores tend to be entered several in a row; simulate once they stop changing.
+        predict(settleMillis = RESULT_SETTLE_MILLIS)
     }
 
     fun grow() = changeField { it.copy(slots = it.slots.resized(it.mode.grown(it.slots.size))) }
@@ -77,7 +79,9 @@ class PredictViewModel(private val repository: AligulacRepository) : ViewModel()
         it.copy(slots = it.slots.toMutableList().also { list -> if (slot in list.indices) list[slot] = null })
     }
 
-    fun predict() {
+    fun predict() = predict(settleMillis = 0)
+
+    private fun predict(settleMillis: Long) {
         val current = mutableState.value
         val format = current.mode.format ?: return
         if (!current.complete) return
@@ -85,6 +89,7 @@ class PredictViewModel(private val repository: AligulacRepository) : ViewModel()
         predictionJob?.cancel()
         mutableState.update { it.copy(predicting = true, error = null) }
         predictionJob = viewModelScope.launch {
+            if (settleMillis > 0) delay(settleMillis)
             try {
                 val result = repository.predictGroup(format, players, current.bestOf, current.results)
                     .toUi(current.mode, current.results)
@@ -103,5 +108,6 @@ class PredictViewModel(private val repository: AligulacRepository) : ViewModel()
 
     companion object {
         val BEST_OF = listOf(1, 3, 5, 7)
+        private const val RESULT_SETTLE_MILLIS = 400L
     }
 }
