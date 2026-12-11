@@ -7,7 +7,7 @@ import app.aligulacandroid.data.repository.PageSize
 import app.aligulacandroid.domain.TeamSort
 import app.aligulacandroid.ui.model.TeamRowUi
 import app.aligulacandroid.ui.model.toTeamRows
-import app.aligulacandroid.ui.model.userMessage
+import app.aligulacandroid.ui.model.messageFor
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -82,7 +82,7 @@ class TeamRankingsViewModel(private val repository: AligulacRepository) : ViewMo
     private suspend fun load(sort: TeamSort, page: Int, force: Boolean, indicator: MutableStateFlow<Boolean>) {
         indicator.value = true
         try {
-            repository.refreshTeamRankings(sort, page, force).userMessage()?.let { messageChannel.send(it) }
+            repository.refreshTeamRankings(sort, page, force).messageFor(userInitiated = force)?.let { messageChannel.send(it) }
         } finally {
             indicator.value = false
         }

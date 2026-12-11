@@ -9,7 +9,7 @@ import app.aligulacandroid.data.settings.FavouritesRepository
 import app.aligulacandroid.ui.model.TeamHeaderUi
 import app.aligulacandroid.ui.model.TeamMemberUi
 import app.aligulacandroid.ui.model.toUi
-import app.aligulacandroid.ui.model.userMessage
+import app.aligulacandroid.ui.model.messageFor
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -88,7 +88,7 @@ class TeamViewModel(
         viewModelScope.launch {
             refreshing.value = true
             try {
-                repository.refreshTeam(teamId, force).userMessage()?.let { messageChannel.send(it) }
+                repository.refreshTeam(teamId, force).messageFor(userInitiated = force)?.let { messageChannel.send(it) }
             } finally {
                 refreshing.value = false
             }

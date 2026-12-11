@@ -11,6 +11,7 @@ import app.aligulacandroid.data.settings.FavouritesRepository
 import app.aligulacandroid.ui.model.PlayerHeaderUi
 import app.aligulacandroid.ui.model.PlayerMatchUi
 import app.aligulacandroid.ui.model.toUi
+import app.aligulacandroid.ui.model.messageFor
 import app.aligulacandroid.ui.model.userMessage
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -107,7 +108,7 @@ class PlayerViewModel(
                     val detail = async { repository.refreshPlayer(playerId, force) }
                     val matches = async { repository.refreshPlayerMatches(playerId, page = 0, force = force) }
                     // One message is enough when both fail for the same reason.
-                    listOf(detail.await(), matches.await()).firstNotNullOfOrNull { it.userMessage() }
+                    listOf(detail.await(), matches.await()).firstNotNullOfOrNull { it.messageFor(userInitiated = force) }
                         ?.let { messageChannel.send(it) }
                 }
             } finally {

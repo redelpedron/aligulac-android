@@ -59,7 +59,8 @@ class CalendarViewModel(
                 mutableState.update {
                     it.copy(loading = false, calendar = ui, error = null, zoneLabel = utcOffsetLabel(zone, now))
                 }
-                feed.refreshError?.let { messageChannel.send("${it.reason()} · showing saved data") }
+                // Saved events are on screen; only a pull-to-refresh hears that the update failed.
+                if (force) feed.refreshError?.let { messageChannel.send("${it.reason()} · showing saved data") }
             } catch (e: RemoteDataException) {
                 // Only reached with nothing cached to fall back on.
                 mutableState.update { it.copy(loading = false, error = e.reason()) }

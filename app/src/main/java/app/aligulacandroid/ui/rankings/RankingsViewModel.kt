@@ -8,7 +8,7 @@ import app.aligulacandroid.data.repository.RankingFilter
 import app.aligulacandroid.domain.Period
 import app.aligulacandroid.ui.model.RankingRowUi
 import app.aligulacandroid.ui.model.toUi
-import app.aligulacandroid.ui.model.userMessage
+import app.aligulacandroid.ui.model.messageFor
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -93,7 +93,7 @@ class RankingsViewModel(private val repository: AligulacRepository) : ViewModel(
     private suspend fun load(filter: RankingFilter, page: Int, force: Boolean, indicator: MutableStateFlow<Boolean>) {
         indicator.value = true
         try {
-            repository.refreshRankings(filter, page, force).userMessage()?.let { messageChannel.send(it) }
+            repository.refreshRankings(filter, page, force).messageFor(userInitiated = force)?.let { messageChannel.send(it) }
         } finally {
             indicator.value = false
         }
