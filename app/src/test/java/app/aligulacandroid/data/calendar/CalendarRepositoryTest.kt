@@ -146,4 +146,35 @@ class CalendarRepositoryTest {
         assertEquals(2, source.calls)
         assertEquals(8, feed.events.size)
     }
+
+    @Test
+    fun afterAFailureAnAutomaticLoadUsesTheCacheWithoutARequest() = runBlocking {
+        val first = repository.calendar()
+        now += 16 * CachePolicy.MINUTE
+        source.failure = network
+        repository.calendar()
+
+        now += 1_000
+        val feed = repository.calendar()
+
+        assertEquals(first.events, feed.events)
+        assertSame(network, feed.refreshError)
+        assertEquals(2, source.calls)
+    }
+
+    @Test
+    fun pullToRefreshStillTriesAfterAFailure() = runBlocking {
+        repository.calendar()
+        now += 16 * CachePolicy.MINUTE
+        source.failure = network
+        repository.calendar()
+
+        now += CachePolicy.MINUTE
+        source.failure = null
+        val feed = repository.calendar(force = true)
+
+        assertNull(feed.refreshError)
+        assertEquals(3, source.calls)
+    }
 }
+

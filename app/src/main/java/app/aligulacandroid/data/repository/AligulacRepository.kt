@@ -14,6 +14,7 @@ import app.aligulacandroid.data.api.toQueryValue
 import app.aligulacandroid.data.api.wire
 import app.aligulacandroid.data.cache.CachePolicies
 import app.aligulacandroid.data.cache.CachePolicy
+import app.aligulacandroid.data.cache.FailureBackoff
 import app.aligulacandroid.data.cache.SingleFlight
 import app.aligulacandroid.data.db.CacheDao
 import app.aligulacandroid.data.db.CacheEntryEntity
@@ -86,6 +87,9 @@ class AligulacRepository(
 ) {
     private val flights = SingleFlight<String>(scope)
 
+    /** Keeps a failing endpoint from being retried on every screen open; see [FailureBackoff]. */
+    private val backoff = FailureBackoff(clock)
+
     // --- Observing ---
 
     fun observeLatestPeriod(): Flow<Period?> = dao.observeLatestPeriod().map { it?.toDomain() }
@@ -122,7 +126,7 @@ class AligulacRepository(
         if (!CachePolicies.LATEST_PERIOD.isStale(entry, currentGeneration = null, force)) {
             return@run RefreshResult.Fresh
         }
-        attempt(hasCachedData = entry != null) {
+        attempt(LATEST_PERIOD_KEY, force, hasCachedData = entry != null) {
             val period = source.latestPeriod()
             val time = now()
             dao.storePeriod(period.toEntity(time), CacheEntryEntity(LATEST_PERIOD_KEY, time, period.generation(), null))
@@ -137,7 +141,7 @@ class AligulacRepository(
             val entry = dao.entry(key)
             if (!CachePolicies.RANKINGS.isStale(entry, generation, force)) return@run RefreshResult.Fresh
 
-            attempt(hasCachedData = entry != null) {
+            attempt(key, force, hasCachedData = entry != null) {
                 val offset = page * AligulacSource.RANKINGS_PAGE_SIZE
                 val dto = source.rankings(
                     race = filter.race,
@@ -173,7 +177,7 @@ class AligulacRepository(
             val entry = dao.entry(key)
             if (!CachePolicies.PLAYER.isStale(entry, generation, force)) return@run RefreshResult.Fresh
 
-            attempt(hasCachedData = entry != null) {
+            attempt(key, force, hasCachedData = entry != null) {
                 val dto = source.player(id)
                 val time = now()
                 dao.storePlayerDetail(dto.toEntity(time), CacheEntryEntity(key, time, generation, null))
@@ -189,7 +193,7 @@ class AligulacRepository(
             val entry = dao.entry(key)
             if (!CachePolicies.PLAYER_MATCHES.isStale(entry, generation, force)) return@run RefreshResult.Fresh
 
-            attempt(hasCachedData = entry != null) {
+            attempt(key, force, hasCachedData = entry != null) {
                 val dto = source.playerMatches(
                     id,
                     limit = AligulacSource.DEFAULT_PAGE_SIZE,
@@ -218,7 +222,7 @@ class AligulacRepository(
             val entry = dao.entry(key)
             if (!CachePolicies.TEAM_RANKINGS.isStale(entry, generation, force)) return@run RefreshResult.Fresh
 
-            attempt(hasCachedData = entry != null) {
+            attempt(key, force, hasCachedData = entry != null) {
                 val offset = page * AligulacSource.DEFAULT_PAGE_SIZE
                 val dto = source.teams(sort, limit = AligulacSource.DEFAULT_PAGE_SIZE, offset = offset)
                 val firstPage = if (page == 0) entry else dao.entry(teamRankingsKey(sort, 0))
@@ -242,7 +246,7 @@ class AligulacRepository(
             val entry = dao.entry(key)
             if (!CachePolicies.TEAM.isStale(entry, currentGeneration = null, force)) return@run RefreshResult.Fresh
 
-            attempt(hasCachedData = entry != null) {
+            attempt(key, force, hasCachedData = entry != null) {
                 val dto = source.team(id)
                 val time = now()
                 val members = dto.currentPlayers + dto.currentNonPlayers
@@ -368,13 +372,26 @@ class AligulacRepository(
     private fun CachePolicy.isStale(entry: CacheEntryEntity?, currentGeneration: String?, force: Boolean = false) =
         needsRefresh(entry?.fetchedAt, entry?.generation, now(), currentGeneration, force)
 
-    private suspend fun attempt(hasCachedData: Boolean, block: suspend () -> Unit): RefreshResult =
-        try {
+    /**
+     * Runs one fetch for [key] unless it failed moments ago, in which case the earlier failure is
+     * reported again without touching the network.
+     */
+    private suspend fun attempt(
+        key: String,
+        force: Boolean,
+        hasCachedData: Boolean,
+        block: suspend () -> Unit,
+    ): RefreshResult {
+        backoff.pending(key, force)?.let { return RefreshResult.Failed(it, hasCachedData) }
+        return try {
             block()
+            backoff.recordSuccess(key)
             RefreshResult.Updated
         } catch (e: RemoteDataException) {
+            backoff.recordFailure(key, e)
             RefreshResult.Failed(e, hasCachedData)
         }
+    }
 
     private suspend fun <T> cachedResponse(
         key: String,
@@ -391,11 +408,14 @@ class AligulacRepository(
         ) {
             return cachedValue
         }
+        backoff.pending(key, force)?.let { return cachedValue ?: throw it }
         return try {
             val fresh = fetch()
             dao.upsertResponse(ResponseCacheEntity(key, json.encodeToString(serializer, fresh), now(), generation))
+            backoff.recordSuccess(key)
             fresh
         } catch (e: RemoteDataException) {
+            backoff.recordFailure(key, e)
             cachedValue ?: throw e
         }
     }

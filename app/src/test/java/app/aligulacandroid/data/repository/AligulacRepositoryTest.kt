@@ -57,6 +57,7 @@ class AligulacRepositoryTest {
         var holdRankings: CompletableDeferred<Unit>? = null
         var playerTag = "Serral"
         val latestCalls = AtomicInteger()
+        var failLatest = false
         val rankingsCalls = AtomicInteger()
         val searchCalls = AtomicInteger()
         val predictionCalls = AtomicInteger()
@@ -74,6 +75,7 @@ class AligulacRepositoryTest {
 
         override suspend fun latestPeriod(): PeriodDto {
             latestCalls.incrementAndGet()
+            if (failLatest) throw RemoteDataException.Http(503, null)
             return period()
         }
 
@@ -94,7 +96,7 @@ class AligulacRepositoryTest {
         }
 
         override suspend fun players(
-            query: String?, race: String?, country: String?, ids: Collection<Int>?, limit: Int, offset: Int,
+            query: String?, race: String?, country: String?, limit: Int, offset: Int,
         ): Page<PlayerDto> = error("not used")
 
         override suspend fun player(id: Int, expand: Set<PlayerExpand>): PlayerDto = PlayerDto(
@@ -461,5 +463,59 @@ class AligulacRepositoryTest {
 
         assertEquals(2, source.groupCalls.get())
         assertEquals(listOf(emptyList(), serralWon), source.groupResults)
+    }
+
+    @Test
+    fun aFailedRefreshIsNotRetriedOnTheNextScreenOpen() = runBlocking {
+        repo.refreshRankings(all)
+        now += 25 * CachePolicy.HOUR
+        source.failRankings = true
+
+        assertTrue(repo.refreshRankings(all) is RefreshResult.Failed)
+        now += 1_000
+        val again = repo.refreshRankings(all)
+
+        assertTrue("the earlier failure is reported again", again is RefreshResult.Failed)
+        assertTrue((again as RefreshResult.Failed).hasCachedData)
+        assertEquals("no second request while backing off", 2, source.rankingsCalls.get())
+    }
+
+    @Test
+    fun pullToRefreshIsNotHeldBackByAnEarlierFailure() = runBlocking {
+        repo.refreshRankings(all)
+        now += 25 * CachePolicy.HOUR
+        source.failRankings = true
+        repo.refreshRankings(all)
+
+        now += 1_000
+        source.failRankings = false
+        assertEquals(RefreshResult.Updated, repo.refreshRankings(all, force = true))
+        assertEquals(3, source.rankingsCalls.get())
+    }
+
+    @Test
+    fun aFailingLatestPeriodIsNotAskedForBeforeEveryOtherRequest() = runBlocking {
+        source.failLatest = true
+
+        repo.refreshRankings(all, page = 0)
+        repo.refreshRankings(all, page = 1)
+        repo.refreshPlayer(485)
+
+        assertEquals(1, source.latestCalls.get())
+        assertEquals(2, source.rankingsCalls.get())
+    }
+
+    @Test
+    fun aWholeResponseLookupBacksOffToo() = runBlocking {
+        repo.search("serral")
+        now += 25 * CachePolicy.HOUR
+        source.failSearch = true
+
+        repo.search("serral")
+        now += 1_000
+        val stale = repo.search("serral")
+
+        assertEquals(485, stale.players.single().id)
+        assertEquals(2, source.searchCalls.get())
     }
 }
