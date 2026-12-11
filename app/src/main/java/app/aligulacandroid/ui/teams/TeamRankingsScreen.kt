@@ -33,21 +33,28 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.aligulacandroid.R
 import app.aligulacandroid.data.settings.ThemeMode
 import app.aligulacandroid.domain.TeamSort
 import app.aligulacandroid.ui.CalendarButton
 import app.aligulacandroid.ui.OverflowMenu
 import app.aligulacandroid.ui.model.TeamRowUi
 
-private fun TeamSort.label() = when (this) {
-    TeamSort.ALL_KILL -> "All-kill"
-    TeamSort.PROLEAGUE -> "Proleague"
-    TeamSort.RATING -> "Rating"
-}
+@Composable
+private fun TeamSort.label() = stringResource(
+    when (this) {
+        TeamSort.ALL_KILL -> R.string.team_all_kill
+        TeamSort.PROLEAGUE -> R.string.team_proleague
+        TeamSort.RATING -> R.string.rating
+    },
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,7 +69,8 @@ fun TeamRankingsScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    LaunchedEffect(viewModel) { viewModel.messages.collect { snackbar.showSnackbar(it) } }
+    val resources = LocalResources.current
+    LaunchedEffect(viewModel) { viewModel.messages.collect { snackbar.showSnackbar(it.resolve(resources)) } }
 
     val listState = rememberLazyListState()
     val nearEnd by remember {
@@ -79,7 +87,7 @@ fun TeamRankingsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Teams") },
+                title = { Text(stringResource(R.string.tab_teams)) },
                 actions = {
                     CalendarButton(onClick = onOpenCalendar)
                     OverflowMenu(mode = themeMode, onToggleTheme = onToggleTheme, onOpenAbout = onOpenAbout)
@@ -117,7 +125,7 @@ fun TeamRankingsScreen(
                 if (state.rows.isEmpty() && !state.refreshing) {
                     item(key = "empty") {
                         Text(
-                            text = "No teams yet. Pull down to load.",
+                            text = stringResource(R.string.teams_empty),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
@@ -151,9 +159,12 @@ private fun TeamRow(row: TeamRowUi, sort: TeamSort, onClick: () -> Unit) {
     val rating = row.rating?.toString() ?: "—"
     // The selected metric is the big number; the other two sit underneath.
     val (primary, secondary) = when (sort) {
-        TeamSort.ALL_KILL -> (row.allKill ?: "—") to "PL ${row.proleague ?: "—"} · Rating $rating"
-        TeamSort.PROLEAGUE -> (row.proleague ?: "—") to "AK ${row.allKill ?: "—"} · Rating $rating"
-        TeamSort.RATING -> rating to "AK ${row.allKill ?: "—"} · PL ${row.proleague ?: "—"}"
+        TeamSort.ALL_KILL -> (row.allKill ?: "—") to
+            stringResource(R.string.team_row_pl_rating, row.proleague ?: "—", rating)
+        TeamSort.PROLEAGUE -> (row.proleague ?: "—") to
+            stringResource(R.string.team_row_ak_rating, row.allKill ?: "—", rating)
+        TeamSort.RATING -> rating to
+            stringResource(R.string.team_row_ak_pl, row.allKill ?: "—", row.proleague ?: "—")
     }
     Row(
         modifier = Modifier
@@ -174,8 +185,8 @@ private fun TeamRow(row: TeamRowUi, sort: TeamSort, onClick: () -> Unit) {
             Text(row.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val note = listOfNotNull(
                 row.shortName,
-                row.playerCount?.let { if (it == 1) "1 player" else "$it players" },
-                if (row.smallRoster) "fewer than 5 rated" else null,
+                row.playerCount?.let { pluralStringResource(R.plurals.player_count, it, it) },
+                if (row.smallRoster) stringResource(R.string.team_fewer_than_5_rated) else null,
             )
             if (note.isNotEmpty()) {
                 Text(

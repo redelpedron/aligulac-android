@@ -24,7 +24,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -33,6 +36,8 @@ import app.aligulacandroid.data.settings.ThemeMode
 import app.aligulacandroid.ui.CalendarButton
 import app.aligulacandroid.ui.OverflowMenu
 import app.aligulacandroid.ui.components.ResultMatchRow
+import app.aligulacandroid.ui.model.dayLabel
+import app.aligulacandroid.ui.text.asString
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,7 +57,7 @@ fun ResultsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Results") },
+                title = { Text(stringResource(R.string.tab_results)) },
                 actions = {
                     CalendarButton(onClick = onOpenCalendar)
                     OverflowMenu(mode = themeMode, onToggleTheme = onToggleTheme, onOpenAbout = onOpenAbout)
@@ -67,7 +72,7 @@ fun ResultsScreen(
                 .fillMaxSize(),
         ) {
             DayBar(
-                label = state.dateLabel,
+                label = dayLabel(state.date, LocalConfiguration.current.locales[0]),
                 matchCount = results?.matchCount,
                 canGoForward = state.canGoForward,
                 onPrevious = viewModel::previous,
@@ -90,8 +95,8 @@ fun ResultsScreen(
                                 contentAlignment = Alignment.Center,
                             ) { CircularProgressIndicator() }
                         }
-                        results == null -> item(key = "error") { Notice(state.error ?: "Couldn't load results.") }
-                        results.groups.isEmpty() -> item(key = "empty") { Notice("No matches recorded for this day yet.") }
+                        results == null -> item(key = "error") { Notice(state.error?.asString() ?: stringResource(R.string.results_load_failed)) }
+                        results.groups.isEmpty() -> item(key = "empty") { Notice(stringResource(R.string.results_empty_day)) }
                         else -> results.groups.forEach { group ->
                             item(key = "event-${group.eventId}") {
                                 Text(
@@ -131,23 +136,23 @@ private fun DayBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onPrevious) {
-            Icon(painterResource(R.drawable.ic_chevron_left), contentDescription = "Previous day with results")
+            Icon(painterResource(R.drawable.ic_chevron_left), contentDescription = stringResource(R.string.results_previous_day))
         }
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(label, style = MaterialTheme.typography.titleMedium)
             matchCount?.let {
                 Text(
-                    text = if (it == 1) "1 match" else "$it matches",
+                    text = pluralStringResource(R.plurals.match_count, it, it),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
         if (canGoForward) {
-            TextButton(onClick = onToday) { Text("Today") }
+            TextButton(onClick = onToday) { Text(stringResource(R.string.today)) }
         }
         IconButton(onClick = onNext, enabled = canGoForward) {
-            Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = "Next day with results")
+            Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = stringResource(R.string.results_next_day))
         }
     }
 }

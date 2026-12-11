@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -40,11 +41,12 @@ fun RaceBadge(race: String, modifier: Modifier = Modifier, width: Dp = 20.dp) {
         else -> null
     }
     val height = width * 15f / 17f
+    val raceLabel = raceName(race)
     Box(
         modifier = modifier
             .background(AligulacAndroidTheme.extras.raceBadgeTile, RoundedCornerShape(4.dp))
             .padding(2.dp)
-            .semantics { contentDescription = Display.raceName(race) },
+            .semantics { contentDescription = raceLabel },
         contentAlignment = Alignment.Center,
     ) {
         if (icon != null) {
@@ -80,7 +82,7 @@ fun LoadMoreButton(loading: Boolean, onClick: () -> Unit) {
         if (loading) {
             CircularProgressIndicator()
         } else {
-            OutlinedButton(onClick = onClick) { Text("Load more") }
+            OutlinedButton(onClick = onClick) { Text(stringResource(R.string.load_more)) }
         }
     }
 }
@@ -99,4 +101,15 @@ fun RatingDiffText(diff: Int, modifier: Modifier = Modifier) {
         style = MaterialTheme.typography.labelLarge,
         modifier = modifier,
     )
+}
+
+/** The race's name in the current language; races are game terms, translated like the rest of the UI. */
+@Composable
+fun raceName(race: String): String = when (race) {
+    "P" -> stringResource(R.string.race_protoss)
+    "T" -> stringResource(R.string.race_terran)
+    "Z" -> stringResource(R.string.race_zerg)
+    "R" -> stringResource(R.string.race_random)
+    "S" -> stringResource(R.string.race_switcher)
+    else -> race
 }

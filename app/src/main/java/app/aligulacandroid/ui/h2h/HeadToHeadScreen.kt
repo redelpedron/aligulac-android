@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -46,6 +47,8 @@ import app.aligulacandroid.ui.components.RaceBadge
 import app.aligulacandroid.ui.model.HeadToHeadUi
 import app.aligulacandroid.ui.model.MatchPredictionUi
 import app.aligulacandroid.ui.model.SideUi
+import app.aligulacandroid.ui.text.UiText
+import app.aligulacandroid.ui.text.asString
 import app.aligulacandroid.ui.theme.AligulacAndroidTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -64,10 +67,10 @@ fun HeadToHeadScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Head to head") },
+                title = { Text(stringResource(R.string.head_to_head)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back")
+                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
                     }
                 },
                 actions = { OverflowMenu(mode = themeMode, onToggleTheme = onToggleTheme, onOpenAbout = onOpenAbout) },
@@ -85,7 +88,7 @@ fun HeadToHeadScreen(
                 when {
                     record != null -> item(key = "record") { RecordCard(record, onOpenPlayer) }
                     state.loading -> item(key = "loading") { Centered { CircularProgressIndicator() } }
-                    else -> item(key = "error") { Notice(state.error ?: "Couldn't load the head-to-head.") }
+                    else -> item(key = "error") { Notice(state.error?.asString() ?: stringResource(R.string.h2h_load_failed)) }
                 }
 
                 item(key = "prediction") {
@@ -105,9 +108,9 @@ fun HeadToHeadScreen(
                     item(key = "matches-title") {
                         Text(
                             text = if (record.totalMatches > matches.size) {
-                                "Matches · latest ${matches.size} of ${record.totalMatches}"
+                                stringResource(R.string.matches_latest_of, matches.size, record.totalMatches)
                             } else {
-                                "Matches · ${matches.size}"
+                                stringResource(R.string.section_with_count, stringResource(R.string.matches), matches.size)
                             },
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.primary,
@@ -151,7 +154,7 @@ private fun RecordCard(record: HeadToHeadUi, onOpenPlayer: (Int) -> Unit) {
                     color = MaterialTheme.colorScheme.primary,
                 )
                 Text(
-                    text = "maps ${record.gamesA}–${record.gamesB}",
+                    text = stringResource(R.string.h2h_maps, record.gamesA, record.gamesB),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -193,7 +196,7 @@ private fun PredictionCard(
     bestOf: Int,
     predicting: Boolean,
     prediction: MatchPredictionUi?,
-    error: String?,
+    error: UiText?,
     onSelectBestOf: (Int) -> Unit,
 ) {
     val extras = AligulacAndroidTheme.extras
@@ -204,10 +207,10 @@ private fun PredictionCard(
             .padding(horizontal = 16.dp),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Prediction", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+            Text(stringResource(R.string.h2h_prediction), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 HeadToHeadViewModel.BEST_OF.forEach { bo ->
-                    FilterChip(selected = bo == bestOf, onClick = { onSelectBestOf(bo) }, label = { Text("Bo$bo") })
+                    FilterChip(selected = bo == bestOf, onClick = { onSelectBestOf(bo) }, label = { Text(stringResource(R.string.best_of, bo)) })
                 }
             }
             when {
@@ -248,7 +251,7 @@ private fun PredictionCard(
                 }
                 predicting -> Centered { CircularProgressIndicator() }
                 else -> Text(
-                    text = error ?: "No prediction available.",
+                    text = error?.asString() ?: stringResource(R.string.h2h_no_prediction),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

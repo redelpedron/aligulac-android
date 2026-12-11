@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -35,6 +36,7 @@ import app.aligulacandroid.data.settings.Favourite
 import app.aligulacandroid.domain.Display
 import app.aligulacandroid.ui.components.RaceBadge
 import app.aligulacandroid.ui.search.SearchViewModel
+import app.aligulacandroid.ui.text.asString
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -76,7 +78,7 @@ fun PlayerPickerScreen(
                 title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back")
+                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
                     }
                 },
             )
@@ -90,7 +92,7 @@ fun PlayerPickerScreen(
             OutlinedTextField(
                 value = state.query,
                 onValueChange = viewModel::onQueryChange,
-                placeholder = { Text("Search players") },
+                placeholder = { Text(stringResource(R.string.picker_search_players)) },
                 singleLine = true,
                 leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
                 modifier = Modifier
@@ -100,9 +102,9 @@ fun PlayerPickerScreen(
             if (state.searching) LinearProgressIndicator(Modifier.fillMaxWidth()) else Spacer(Modifier.height(4.dp))
 
             val hint = when {
-                state.error != null -> state.error
-                state.query.isBlank() && candidates.isEmpty() -> "Type a player's name. Favourite players appear here."
-                state.query.isNotBlank() && state.result != null && candidates.isEmpty() -> "No players found."
+                state.error != null -> state.error!!.asString()
+                state.query.isBlank() && candidates.isEmpty() -> stringResource(R.string.picker_hint)
+                state.query.isNotBlank() && state.result != null && candidates.isEmpty() -> stringResource(R.string.picker_no_players)
                 else -> null
             }
             hint?.let {

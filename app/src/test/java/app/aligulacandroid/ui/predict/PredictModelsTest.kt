@@ -1,5 +1,6 @@
 package app.aligulacandroid.ui.predict
 
+import app.aligulacandroid.R
 import app.aligulacandroid.data.api.AligulacJson
 import app.aligulacandroid.data.api.GroupPredictionDto
 import app.aligulacandroid.data.repository.toDomain
@@ -7,6 +8,7 @@ import app.aligulacandroid.domain.EnteredResult
 import app.aligulacandroid.domain.GroupPrediction
 import app.aligulacandroid.domain.TeamOdds
 import app.aligulacandroid.ui.picker.PickedPlayer
+import app.aligulacandroid.ui.text.UiText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -25,7 +27,11 @@ class PredictModelsTest {
     fun dualTableUsesOrdinalPlaces() {
         val ui = fixture("predict_dual.json").toUi(PredictMode.DUAL)
 
-        assertEquals(listOf("1st", "2nd", "3rd", "4th"), ui.columns)
+        assertEquals(
+            listOf(R.string.ordinal_one, R.string.ordinal_two, R.string.ordinal_few, R.string.ordinal_other)
+                .mapIndexed { i, id -> UiText.of(id, i + 1) },
+            ui.columns,
+        )
         assertEquals("Serral", ui.rows.first().tag)
         assertEquals("55.8%", ui.rows.first().probabilities.first())
         assertEquals(5, ui.likely.size)
@@ -36,13 +42,23 @@ class PredictModelsTest {
     fun bracketTableNamesTheRoundsPlayersWentOutIn() {
         val ui = fixture("predict_sebracket.json").toUi(PredictMode.BRACKET)
 
-        assertEquals(listOf("Win", "Final", "Ro4"), ui.columns)
-        assertEquals(listOf("Win", "Final", "Ro4", "Ro8", "Ro16"), placementColumns(PredictMode.BRACKET, 5))
+        val win = UiText.of(R.string.placement_win)
+        val runnerUp = UiText.of(R.string.placement_final)
+        fun ro(n: Int) = UiText.of(R.string.placement_round_of, n)
+        assertEquals(listOf(win, runnerUp, ro(4)), ui.columns)
+        assertEquals(listOf(win, runnerUp, ro(4), ro(8), ro(16)), placementColumns(PredictMode.BRACKET, 5))
     }
 
     @Test
     fun ordinalsPastThree() {
-        assertEquals(listOf("1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th"), placementColumns(PredictMode.ROUND_ROBIN, 8))
+        val expected = listOf(
+            R.string.ordinal_one, R.string.ordinal_two, R.string.ordinal_few, R.string.ordinal_other,
+            R.string.ordinal_other, R.string.ordinal_other, R.string.ordinal_other, R.string.ordinal_other,
+        ).mapIndexed { i, id -> UiText.of(id, i + 1) }
+        assertEquals(expected, placementColumns(PredictMode.ROUND_ROBIN, 8))
+        // 11th, 12th, 13th, then 21st.
+        assertEquals(UiText.of(R.string.ordinal_other, 11), placementColumns(PredictMode.ROUND_ROBIN, 11).last())
+        assertEquals(UiText.of(R.string.ordinal_one, 21), placementColumns(PredictMode.ROUND_ROBIN, 21).last())
     }
 
     @Test
@@ -71,9 +87,9 @@ class PredictModelsTest {
         assertEquals(3, PredictMode.ROUND_ROBIN.shrunk(4))
         assertFalse(PredictMode.ROUND_ROBIN.canShrink(3))
         assertEquals(10, PredictMode.PROLEAGUE.grown(8))
-        assertEquals("Team A · 2", PredictMode.PROLEAGUE.slotLabel(1, 8))
-        assertEquals("Team B · 1", PredictMode.PROLEAGUE.slotLabel(4, 8))
-        assertEquals("Seed 3", PredictMode.BRACKET.slotLabel(2, 8))
+        assertEquals(UiText.of(R.string.predict_slot_team_a, 2), PredictMode.PROLEAGUE.slotLabel(1, 8))
+        assertEquals(UiText.of(R.string.predict_slot_team_b, 1), PredictMode.PROLEAGUE.slotLabel(4, 8))
+        assertEquals(UiText.of(R.string.predict_slot_seed, 3), PredictMode.BRACKET.slotLabel(2, 8))
     }
 
     @Test

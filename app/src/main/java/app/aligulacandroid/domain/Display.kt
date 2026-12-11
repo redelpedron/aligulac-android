@@ -19,15 +19,6 @@ object Display {
         else -> "±0"
     }
 
-    fun raceName(race: String): String = when (race) {
-        "P" -> "Protoss"
-        "T" -> "Terran"
-        "Z" -> "Zerg"
-        "R" -> "Random"
-        "S" -> "Race switcher"
-        else -> race
-    }
-
     /** 0.6243 → "62.4%". */
     fun percent(probability: Double): String = String.format(Locale.US, "%.1f%%", probability * 100)
 

@@ -91,7 +91,7 @@ class ArchitectureTest {
             listOf("AligulacRepository", "PageSize", "RankingFilter", "RefreshResult", "hasData")
                 .map { "$APP.data.repository.$it" } +
                 "$APP.data.calendar.CalendarRepository" +
-                listOf("Favourite", "FavouritesRepository", "ThemeMode").map { "$APP.data.settings.$it" }
+                listOf("AppLanguage", "Favourite", "FavouritesRepository", "ThemeMode").map { "$APP.data.settings.$it" }
             ).toSet()
     }
 }

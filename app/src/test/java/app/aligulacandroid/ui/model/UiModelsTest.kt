@@ -1,5 +1,6 @@
 package app.aligulacandroid.ui.model
 
+import app.aligulacandroid.R
 import app.aligulacandroid.data.api.AligulacJson
 import app.aligulacandroid.data.api.HeadToHeadDto
 import app.aligulacandroid.data.api.ResultsByDateDto
@@ -16,8 +17,10 @@ import app.aligulacandroid.domain.ScoreOutcome
 import app.aligulacandroid.domain.Team
 import app.aligulacandroid.domain.TeamMember
 import app.aligulacandroid.domain.TeamStanding
+import app.aligulacandroid.ui.text.UiText
 import java.io.IOException
 import java.time.LocalDate
+import java.util.Locale
 import app.aligulacandroid.data.repository.RefreshResult
 import app.aligulacandroid.domain.Display
 import org.junit.Assert.assertEquals
@@ -101,21 +104,21 @@ class UiModelsTest {
         assertNull(RefreshResult.Fresh.userMessage())
         assertNull(RefreshResult.Updated.userMessage())
         assertEquals(
-            "Aligulac asked us to slow down (retry in 30s) · showing saved data",
+            UiText.of(R.string.error_showing_saved_data, UiText.of(R.string.error_aligulac_rate_limited, 30L)),
             RefreshResult.Failed(RemoteDataException.RateLimited(30), hasCachedData = true).userMessage(),
         )
         assertEquals(
-            "Aligulac returned an error (500)",
+            UiText.of(R.string.error_aligulac_http, 500),
             RefreshResult.Failed(RemoteDataException.Http(500, null), hasCachedData = false).userMessage(),
         )
     }
 
     @Test
     fun requestFailuresNameTheCause() {
-        assertEquals("No connection to Aligulac", RemoteDataException.Network(IOException("offline")).userMessage())
-        assertEquals("Aligulac returned an error (503)", RemoteDataException.Http(503, null).userMessage())
+        assertEquals(UiText.of(R.string.error_aligulac_network), RemoteDataException.Network(IOException("offline")).userMessage())
+        assertEquals(UiText.of(R.string.error_aligulac_http, 503), RemoteDataException.Http(503, null).userMessage())
         assertEquals(
-            "Unexpected response from Aligulac",
+            UiText.of(R.string.error_aligulac_malformed),
             RemoteDataException.Malformed(IllegalArgumentException("bad body")).userMessage(),
         )
     }
@@ -128,7 +131,6 @@ class UiModelsTest {
         assertEquals("+6", Display.signed(6))
         assertEquals("−4", Display.signed(-4))
         assertEquals("±0", Display.signed(0))
-        assertEquals("Race switcher", Display.raceName("S"))
     }
 
     @Test
@@ -188,7 +190,7 @@ class UiModelsTest {
         val raw = requireNotNull(javaClass.getResource("/fixtures/results_2026-11-13.json")).readText()
         val ui = AligulacJson.decodeFromString(ResultsByDateDto.serializer(), raw).toDomain().toUi()
 
-        assertEquals("Fri 13 Nov 2026", ui.dateLabel)
+        assertEquals("Fri 13 Nov 2026", dayLabel(ui.date, Locale.ENGLISH))
         assertEquals(LocalDate.of(2026, 11, 12), ui.previousDate)
         assertEquals(LocalDate.of(2026, 11, 14), ui.nextDate)
         assertEquals(8, ui.groups.size)

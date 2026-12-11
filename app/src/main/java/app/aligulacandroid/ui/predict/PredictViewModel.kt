@@ -7,6 +7,7 @@ import app.aligulacandroid.domain.EnteredResult
 import app.aligulacandroid.domain.RemoteDataException
 import app.aligulacandroid.ui.model.userMessage
 import app.aligulacandroid.ui.picker.PickedPlayer
+import app.aligulacandroid.ui.text.UiText
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,7 +24,7 @@ data class PredictUiState(
     val results: List<EnteredResult> = emptyList(),
     val predicting: Boolean = false,
     val result: GroupPredictionUi? = null,
-    val error: String? = null,
+    val error: UiText? = null,
 ) {
     val complete: Boolean get() = slots.isComplete()
 }

@@ -13,6 +13,7 @@ import app.aligulacandroid.ui.model.PlayerMatchUi
 import app.aligulacandroid.ui.model.toUi
 import app.aligulacandroid.ui.model.messageFor
 import app.aligulacandroid.ui.model.userMessage
+import app.aligulacandroid.ui.text.UiText
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
@@ -46,9 +47,9 @@ class PlayerViewModel(
     private val pages = MutableStateFlow(1)
     private val refreshing = MutableStateFlow(false)
     private val loadingMore = MutableStateFlow(false)
-    private val messageChannel = Channel<String>(Channel.BUFFERED)
+    private val messageChannel = Channel<UiText>(Channel.BUFFERED)
 
-    val messages: Flow<String> = messageChannel.receiveAsFlow()
+    val messages: Flow<UiText> = messageChannel.receiveAsFlow()
 
     val state: StateFlow<PlayerUiState> = combine(
         repository.observePlayer(playerId),

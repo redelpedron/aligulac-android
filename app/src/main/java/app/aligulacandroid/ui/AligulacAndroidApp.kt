@@ -1,6 +1,7 @@
 package app.aligulacandroid.ui
 
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -9,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination
@@ -78,19 +80,23 @@ data object AboutRoute
 @Serializable
 data object CalendarRoute
 
-/** Pick a player; the choice goes back to the opening screen as [PickedPlayer.RESULT_KEY]. */
+/**
+ * Pick a player; the choice goes back to the opening screen as [PickedPlayer.RESULT_KEY].
+ * [compareWith] is the tag of the player being compared, or null for a plain pick. The title is
+ * worded by the picker, so it follows the language even after a change.
+ */
 @Serializable
-data class PickPlayerRoute(val title: String)
+data class PickPlayerRoute(val compareWith: String? = null)
 
 @Serializable
 data class HeadToHeadRoute(val playerA: Int, val playerB: Int)
 
-private enum class Tab(val label: String, @DrawableRes val icon: Int, val route: Any) {
-    PLAYERS("Players", R.drawable.ic_players, RankingsRoute),
-    TEAMS("Teams", R.drawable.ic_teams, TeamsRoute),
-    RESULTS("Results", R.drawable.ic_results, ResultsRoute),
-    PREDICT("Predict", R.drawable.ic_predict, PredictRoute),
-    SEARCH("Search", R.drawable.ic_search, SearchRoute),
+private enum class Tab(@StringRes val label: Int, @DrawableRes val icon: Int, val route: Any) {
+    PLAYERS(R.string.tab_players, R.drawable.ic_players, RankingsRoute),
+    TEAMS(R.string.tab_teams, R.drawable.ic_teams, TeamsRoute),
+    RESULTS(R.string.tab_results, R.drawable.ic_results, ResultsRoute),
+    PREDICT(R.string.tab_predict, R.drawable.ic_predict, PredictRoute),
+    SEARCH(R.string.tab_search, R.drawable.ic_search, SearchRoute),
 }
 
 private fun NavDestination?.isTab(tab: Tab): Boolean = when (tab) {
@@ -173,7 +179,7 @@ fun AligulacAndroidApp(container: AppContainer, themeMode: ThemeMode, onToggleTh
                 viewModel = vm,
                 themeMode = themeMode,
                 onToggleTheme = onToggleTheme,
-                onPickPlayer = { nav.navigate(PickPlayerRoute("Choose a player")) },
+                onPickPlayer = { nav.navigate(PickPlayerRoute()) },
                 onOpenHeadToHead = { a, b -> nav.navigate(HeadToHeadRoute(a, b)) },
                 onOpenAbout = { nav.navigate(AboutRoute) },
                 onOpenCalendar = { nav.navigate(CalendarRoute) { launchSingleTop = true } },
@@ -212,14 +218,15 @@ fun AligulacAndroidApp(container: AppContainer, themeMode: ThemeMode, onToggleTh
                 onBack = { nav.popBackStack() },
                 onOpenPlayer = { nav.navigate(PlayerRoute(it)) },
                 onOpenTeam = { nav.navigate(TeamRoute(it)) },
-                onCompare = { tag -> nav.navigate(PickPlayerRoute("Compare $tag with…")) },
+                onCompare = { tag -> nav.navigate(PickPlayerRoute(compareWith = tag)) },
             )
         }
         composable<PickPlayerRoute> { entry ->
-            val title = entry.toRoute<PickPlayerRoute>().title
+            val compareWith = entry.toRoute<PickPlayerRoute>().compareWith
             val vm = viewModel { SearchViewModel(container.repository, container.favourites) }
             PlayerPickerScreen(
-                title = title,
+                title = compareWith?.let { stringResource(R.string.picker_compare_title, it) }
+                    ?: stringResource(R.string.picker_choose_title),
                 viewModel = vm,
                 onBack = { nav.popBackStack() },
                 onPick = { player ->
@@ -285,7 +292,7 @@ private fun TabBar(nav: NavHostController) {
                     }
                 },
                 icon = { Icon(painterResource(tab.icon), contentDescription = null) },
-                label = { Text(tab.label) },
+                label = { Text(stringResource(tab.label)) },
             )
         }
     }

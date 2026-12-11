@@ -7,6 +7,13 @@ Runs on Android 7.0 (API 24) and newer. Built exclusively by GitHub Actions.
 Three themes, switched from the three-dots menu in the top bar (it cycles through them):
 light, dark (the default) and OLED, which is dark on true black. The same menu opens About.
 
+Languages: English, Français, Polski, Dansk, Norsk (bokmål) and 中文(简体), the languages
+aligulac.com offers, plus 한국어. The app starts in the device's language (English when the
+device's isn't one of these) and can be switched from the same menu; on Android 13 and newer
+the choice also shows under the system's per-app language settings. As on the site, only the
+app's own text is translated: player tags, team, event and stage names come from Aligulac as
+they are.
+
 The calendar button beside the menu lists upcoming StarCraft events from the
 [TL.net calendar](https://tl.net/calendar) feed (`https://tl.net/calendar/xml/calendar.xml`),
 in your time zone. The feed's own times are Korean Standard Time. Tapping an event opens its

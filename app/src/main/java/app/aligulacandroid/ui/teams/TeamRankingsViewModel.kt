@@ -8,6 +8,7 @@ import app.aligulacandroid.domain.TeamSort
 import app.aligulacandroid.ui.model.TeamRowUi
 import app.aligulacandroid.ui.model.toTeamRows
 import app.aligulacandroid.ui.model.messageFor
+import app.aligulacandroid.ui.text.UiText
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -36,9 +37,9 @@ class TeamRankingsViewModel(private val repository: AligulacRepository) : ViewMo
     private val sort = MutableStateFlow(TeamSort.ALL_KILL)
     private val refreshing = MutableStateFlow(false)
     private val loadingMore = MutableStateFlow(false)
-    private val messageChannel = Channel<String>(Channel.BUFFERED)
+    private val messageChannel = Channel<UiText>(Channel.BUFFERED)
 
-    val messages: Flow<String> = messageChannel.receiveAsFlow()
+    val messages: Flow<UiText> = messageChannel.receiveAsFlow()
 
     val state: StateFlow<TeamRankingsUiState> = combine(
         sort,

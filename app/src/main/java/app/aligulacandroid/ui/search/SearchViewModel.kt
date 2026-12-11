@@ -8,6 +8,7 @@ import app.aligulacandroid.data.settings.FavouritesRepository
 import app.aligulacandroid.domain.RemoteDataException
 import app.aligulacandroid.domain.SearchResults
 import app.aligulacandroid.ui.model.userMessage
+import app.aligulacandroid.ui.text.UiText
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -24,11 +25,11 @@ data class SearchUiState(
     val query: String = "",
     val searching: Boolean = false,
     val result: SearchResults? = null,
-    val error: String? = null,
+    val error: UiText? = null,
     val favourites: List<Favourite> = emptyList(),
 )
 
-private data class Outcome(val result: SearchResults? = null, val error: String? = null)
+private data class Outcome(val result: SearchResults? = null, val error: UiText? = null)
 
 @OptIn(FlowPreview::class)
 class SearchViewModel(

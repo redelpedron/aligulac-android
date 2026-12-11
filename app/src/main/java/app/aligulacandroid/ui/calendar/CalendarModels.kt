@@ -1,7 +1,6 @@
 package app.aligulacandroid.ui.calendar
 
 import app.aligulacandroid.domain.CalendarEvent
-import app.aligulacandroid.ui.model.dayLabel
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -13,7 +12,7 @@ sealed interface CalendarRowUi {
     /** Unique across the list; it is the LazyColumn key. */
     val key: String
 
-    data class DayHeader(val date: LocalDate, val label: String, val isToday: Boolean) : CalendarRowUi {
+    data class DayHeader(val date: LocalDate, val isToday: Boolean) : CalendarRowUi {
         override val key: String = "day-$date"
     }
 
@@ -54,7 +53,6 @@ fun buildCalendarUi(events: List<CalendarEvent>, zone: ZoneId, today: LocalDate)
             if (todayIndex == null && date >= today) todayIndex = rows.size
             rows += CalendarRowUi.DayHeader(
                 date = date,
-                label = dayLabel(date) + if (date == today) " · Today" else "",
                 isToday = date == today,
             )
             dayEvents.forEach { event ->

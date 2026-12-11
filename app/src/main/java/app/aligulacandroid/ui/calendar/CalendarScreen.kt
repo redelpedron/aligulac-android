@@ -35,8 +35,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -44,6 +47,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.aligulacandroid.R
 import app.aligulacandroid.data.settings.ThemeMode
 import app.aligulacandroid.ui.OverflowMenu
+import app.aligulacandroid.ui.model.dayLabel
+import app.aligulacandroid.ui.text.asString
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -57,7 +62,8 @@ fun CalendarScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val calendar = state.calendar
     val snackbar = remember { SnackbarHostState() }
-    LaunchedEffect(viewModel) { viewModel.messages.collect { snackbar.showSnackbar(it) } }
+    val resources = LocalResources.current
+    LaunchedEffect(viewModel) { viewModel.messages.collect { snackbar.showSnackbar(it.resolve(resources)) } }
 
     // Start at today once, not again after a pull-to-refresh or when coming back to the screen.
     val listState = rememberLazyListState()
@@ -76,10 +82,10 @@ fun CalendarScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("Calendar")
+                        Text(stringResource(R.string.calendar))
                         if (state.zoneLabel.isNotEmpty()) {
                             Text(
-                                text = "Times in ${state.zoneLabel}",
+                                text = stringResource(R.string.calendar_times_in, state.zoneLabel),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -88,7 +94,7 @@ fun CalendarScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back")
+                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
                     }
                 },
                 actions = {
@@ -115,8 +121,8 @@ fun CalendarScreen(
                             contentAlignment = Alignment.Center,
                         ) { CircularProgressIndicator() }
                     }
-                    calendar == null -> item(key = "error") { Notice(state.error ?: "Couldn't load the calendar.") }
-                    calendar.rows.isEmpty() -> item(key = "empty") { Notice("No events listed.") }
+                    calendar == null -> item(key = "error") { Notice(state.error?.asString() ?: stringResource(R.string.calendar_load_failed)) }
+                    calendar.rows.isEmpty() -> item(key = "empty") { Notice(stringResource(R.string.calendar_empty)) }
                     else -> items(calendar.rows, key = { it.key }) { row ->
                         when (row) {
                             is CalendarRowUi.DayHeader -> DayHeaderRow(row)
@@ -137,7 +143,9 @@ fun CalendarScreen(
 private fun DayHeaderRow(header: CalendarRowUi.DayHeader) {
     Column {
         Text(
-            text = header.label,
+            text = dayLabel(header.date, LocalConfiguration.current.locales[0]).let {
+                if (header.isToday) stringResource(R.string.calendar_day_today, it) else it
+            },
             style = MaterialTheme.typography.titleSmall,
             color = if (header.isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier
@@ -156,7 +164,7 @@ private fun EventRow(event: CalendarRowUi.Event, onOpen: (String) -> Unit) {
             .fillMaxWidth()
             // Events the feed marks as over are dimmed, not hidden: they are still part of the day.
             .alpha(if (event.isOver) 0.6f else 1f)
-            .clickable(enabled = url != null, onClickLabel = "Open on Liquipedia") { url?.let(onOpen) }
+            .clickable(enabled = url != null, onClickLabel = stringResource(R.string.calendar_open_liquipedia)) { url?.let(onOpen) }
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

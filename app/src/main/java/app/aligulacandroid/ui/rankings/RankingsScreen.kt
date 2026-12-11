@@ -33,17 +33,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.aligulacandroid.R
 import app.aligulacandroid.data.settings.ThemeMode
-import app.aligulacandroid.domain.Display
 import app.aligulacandroid.ui.CalendarButton
 import app.aligulacandroid.ui.OverflowMenu
 import app.aligulacandroid.ui.components.RaceBadge
 import app.aligulacandroid.ui.components.RatingDiffText
+import app.aligulacandroid.ui.components.raceName
 import app.aligulacandroid.ui.model.RankingRowUi
 
 private val RACE_FILTERS = listOf<String?>(null, "P", "T", "Z", "R")
@@ -61,7 +63,8 @@ fun RankingsScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    LaunchedEffect(viewModel) { viewModel.messages.collect { snackbar.showSnackbar(it) } }
+    val resources = LocalResources.current
+    LaunchedEffect(viewModel) { viewModel.messages.collect { snackbar.showSnackbar(it.resolve(resources)) } }
 
     val listState = rememberLazyListState()
     val nearEnd by remember {
@@ -80,10 +83,10 @@ fun RankingsScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("Players")
+                        Text(stringResource(R.string.tab_players))
                         state.period?.let {
                             Text(
-                                text = "Period ${it.id} · ${it.startDate} – ${it.endDate}",
+                                text = stringResource(R.string.rankings_period, it.id, it.startDate.orEmpty(), it.endDate.orEmpty()),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -113,7 +116,7 @@ fun RankingsScreen(
                 if (state.rows.isEmpty() && !state.refreshing) {
                     item(key = "empty") {
                         Text(
-                            text = "No rankings yet. Pull down to load.",
+                            text = stringResource(R.string.rankings_empty),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier
@@ -155,7 +158,7 @@ private fun RaceFilterRow(selected: String?, onSelect: (String?) -> Unit) {
             FilterChip(
                 selected = selected == race,
                 onClick = { onSelect(race) },
-                label = { Text(race?.let(Display::raceName) ?: "All") },
+                label = { Text(if (race != null) raceName(race) else stringResource(R.string.race_all)) },
                 // if/else (not ?.let) so the lambda picks up the @Composable parameter type.
                 leadingIcon = if (race != null) {
                     { RaceBadge(race, width = 14.dp) }

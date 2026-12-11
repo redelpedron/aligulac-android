@@ -74,7 +74,6 @@ class CalendarModelsTest {
 
         val todayHeader = ui.headers().single { it.isToday }
         assertEquals(LocalDate.of(2026, 12, 9), todayHeader.date)
-        assertTrue(todayHeader.label.endsWith("Today"))
         assertEquals(ui.rows.indexOf(todayHeader), ui.todayIndex)
         assertFalse(ui.headers().first().isToday)
     }

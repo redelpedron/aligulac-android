@@ -1,6 +1,7 @@
 package app.aligulacandroid.ui.search
 
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,6 +44,8 @@ import app.aligulacandroid.domain.Display
 import app.aligulacandroid.ui.CalendarButton
 import app.aligulacandroid.ui.OverflowMenu
 import app.aligulacandroid.ui.components.RaceBadge
+import app.aligulacandroid.ui.text.UiText
+import app.aligulacandroid.ui.text.asString
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -61,7 +65,7 @@ fun SearchScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Search") },
+                title = { Text(stringResource(R.string.tab_search)) },
                 actions = {
                     CalendarButton(onClick = onOpenCalendar)
                     OverflowMenu(mode = themeMode, onToggleTheme = onToggleTheme, onOpenAbout = onOpenAbout)
@@ -78,13 +82,13 @@ fun SearchScreen(
             OutlinedTextField(
                 value = state.query,
                 onValueChange = viewModel::onQueryChange,
-                placeholder = { Text("Players, teams and events") },
+                placeholder = { Text(stringResource(R.string.search_placeholder)) },
                 singleLine = true,
                 leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
                 trailingIcon = if (state.query.isNotEmpty()) {
                     {
                         IconButton(onClick = { viewModel.onQueryChange("") }) {
-                            Icon(painterResource(R.drawable.ic_close), contentDescription = "Clear")
+                            Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.clear))
                         }
                     }
                 } else {
@@ -107,10 +111,10 @@ fun SearchScreen(
                     state.query.isBlank() -> favouritesSection(state.favourites, onOpenPlayer, onOpenTeam)
                     state.error != null -> message(state.error!!)
                     result != null && result.players.isEmpty() && result.teams.isEmpty() && result.events.isEmpty() ->
-                        message("Nothing found for “${state.query.trim()}”.")
+                        message(UiText.of(R.string.search_nothing_found, state.query.trim()))
                     result != null -> {
                         if (result.players.isNotEmpty()) {
-                            sectionTitle("Players")
+                            sectionTitle(R.string.tab_players)
                             items(result.players, key = { "p-${it.id}" }) { p ->
                                 EntryRow(
                                     race = p.race,
@@ -124,18 +128,18 @@ fun SearchScreen(
                             }
                         }
                         if (result.teams.isNotEmpty()) {
-                            sectionTitle("Teams")
+                            sectionTitle(R.string.tab_teams)
                             items(result.teams, key = { "t-${it.id}" }) { t ->
                                 EntryRow(
                                     race = null,
-                                    title = t.name.ifBlank { t.shortname ?: "Team ${t.id}" },
+                                    title = t.name.ifBlank { t.shortname ?: stringResource(R.string.team_with_id, t.id) },
                                     subtitle = t.shortname?.takeIf { it != t.name },
                                     onClick = { onOpenTeam(t.id) },
                                 )
                             }
                         }
                         if (result.events.isNotEmpty()) {
-                            sectionTitle("Events")
+                            sectionTitle(R.string.search_events)
                             items(result.events, key = { "e-${it.id}" }) { e ->
                                 EntryRow(
                                     race = null,
@@ -159,24 +163,24 @@ private fun LazyListScope.favouritesSection(
     onOpenTeam: (Int) -> Unit,
 ) {
     if (favourites.isEmpty()) {
-        message("Search for a player, team or event. Tap the star on a player or team to keep them here.")
+        message(UiText.of(R.string.search_hint))
         return
     }
-    sectionTitle("Favourites")
+    sectionTitle(R.string.favourites)
     items(favourites, key = { "f-${it.kind}-${it.id}" }) { f ->
         EntryRow(
             race = f.race,
             title = listOfNotNull(Display.flag(f.country), f.label).joinToString(" "),
-            subtitle = if (f.kind == Favourite.Kind.TEAM) "Team" else null,
+            subtitle = if (f.kind == Favourite.Kind.TEAM) stringResource(R.string.team) else null,
             onClick = { if (f.kind == Favourite.Kind.PLAYER) onOpenPlayer(f.id) else onOpenTeam(f.id) },
         )
     }
 }
 
-private fun LazyListScope.sectionTitle(title: String) {
+private fun LazyListScope.sectionTitle(@StringRes title: Int) {
     item(key = "title-$title") {
         Text(
-            text = title,
+            text = stringResource(title),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
@@ -184,10 +188,10 @@ private fun LazyListScope.sectionTitle(title: String) {
     }
 }
 
-private fun LazyListScope.message(text: String) {
+private fun LazyListScope.message(text: UiText) {
     item(key = "message") {
         Text(
-            text = text,
+            text = text.asString(),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

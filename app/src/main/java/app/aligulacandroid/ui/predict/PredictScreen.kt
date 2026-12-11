@@ -34,6 +34,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,6 +48,7 @@ import app.aligulacandroid.ui.CalendarButton
 import app.aligulacandroid.ui.OverflowMenu
 import app.aligulacandroid.ui.components.RaceBadge
 import app.aligulacandroid.ui.picker.PickedPlayer
+import app.aligulacandroid.ui.text.asString
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,7 +68,7 @@ fun PredictScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Predict") },
+                title = { Text(stringResource(R.string.tab_predict)) },
                 actions = {
                     CalendarButton(onClick = onOpenCalendar)
                     OverflowMenu(mode = themeMode, onToggleTheme = onToggleTheme, onOpenAbout = onOpenAbout)
@@ -85,7 +88,7 @@ fun PredictScreen(
                         FilterChip(
                             selected = state.mode == mode,
                             onClick = { viewModel.selectMode(mode) },
-                            label = { Text(mode.label) },
+                            label = { Text(stringResource(mode.label)) },
                         )
                     }
                 }
@@ -97,7 +100,7 @@ fun PredictScreen(
                             FilterChip(
                                 selected = state.bestOf == bo,
                                 onClick = { viewModel.selectBestOf(bo) },
-                                label = { Text("Bo$bo") },
+                                label = { Text(stringResource(R.string.best_of, bo)) },
                             )
                         }
                     }
@@ -112,18 +115,22 @@ fun PredictScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = if (state.mode == PredictMode.PROLEAGUE) "${size / 2} vs ${size / 2}" else "$size players",
+                            text = if (state.mode == PredictMode.PROLEAGUE) {
+                                stringResource(R.string.predict_team_size, size / 2)
+                            } else {
+                                pluralStringResource(R.plurals.player_count, size, size)
+                            },
                             style = MaterialTheme.typography.titleSmall,
                             modifier = Modifier.weight(1f),
                         )
-                        TextButton(onClick = viewModel::shrink, enabled = state.mode.canShrink(size)) { Text("Fewer") }
-                        TextButton(onClick = viewModel::grow, enabled = state.mode.canGrow(size)) { Text("More") }
+                        TextButton(onClick = viewModel::shrink, enabled = state.mode.canShrink(size)) { Text(stringResource(R.string.predict_fewer)) }
+                        TextButton(onClick = viewModel::grow, enabled = state.mode.canGrow(size)) { Text(stringResource(R.string.predict_more)) }
                     }
                 }
             }
             itemsIndexed(state.slots, key = { i, _ -> "slot-$i" }) { index, player ->
                 SlotRow(
-                    label = state.mode.slotLabel(index, size),
+                    label = state.mode.slotLabel(index, size).asString(),
                     player = player,
                     onPick = {
                         viewModel.requestPick(index)
@@ -143,10 +150,10 @@ fun PredictScreen(
                         Button(
                             onClick = { onOpenHeadToHead(state.slots[0]!!.id, state.slots[1]!!.id) },
                             enabled = state.complete,
-                        ) { Text("Open head-to-head") }
+                        ) { Text(stringResource(R.string.predict_open_head_to_head)) }
                     } else {
                         Button(onClick = viewModel::predict, enabled = state.complete && !state.predicting) {
-                            Text("Predict")
+                            Text(stringResource(R.string.predict_action))
                         }
                     }
                 }
@@ -160,7 +167,7 @@ fun PredictScreen(
                         contentAlignment = Alignment.Center,
                     ) { CircularProgressIndicator() }
                     state.error != null -> Text(
-                        text = state.error!!,
+                        text = state.error!!.asString(),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error,
                         textAlign = TextAlign.Center,
@@ -174,7 +181,7 @@ fun PredictScreen(
                         onSetResult = viewModel::setResult,
                     )
                     !state.complete -> Text(
-                        text = "Fill every slot with a different player to predict.",
+                        text = stringResource(R.string.predict_fill_every_slot),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -225,11 +232,11 @@ private fun SlotRow(label: String, player: PickedPlayer?, onPick: () -> Unit, on
                 modifier = Modifier.weight(1f),
             )
             IconButton(onClick = onClear) {
-                Icon(painterResource(R.drawable.ic_close), contentDescription = "Remove $label")
+                Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.predict_remove_slot, label))
             }
         } else {
             Text(
-                text = "Choose player",
+                text = stringResource(R.string.predict_choose_player),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
@@ -245,19 +252,19 @@ private fun SlotRow(label: String, player: PickedPlayer?, onPick: () -> Unit, on
 private fun ResultCards(result: GroupPredictionUi, bestOf: Int, onSetResult: (String, Pair<Int, Int>?) -> Unit) {
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         result.teamOdds?.let { odds ->
-            ResultCard("Series") {
+            ResultCard(stringResource(R.string.predict_series)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Stat("Team A", odds.teamA)
-                    odds.draw?.let { Stat("Draw", it) }
-                    Stat("Team B", odds.teamB)
+                    Stat(stringResource(R.string.predict_team_a), odds.teamA)
+                    odds.draw?.let { Stat(stringResource(R.string.predict_draw), it) }
+                    Stat(stringResource(R.string.predict_team_b), odds.teamB)
                 }
             }
         }
         if (result.rows.isNotEmpty()) {
-            ResultCard("Finishing chances") { PlacementTable(result) }
+            ResultCard(stringResource(R.string.predict_finishing_chances)) { PlacementTable(result) }
         }
         if (result.likely.isNotEmpty()) {
-            ResultCard("Most likely results") {
+            ResultCard(stringResource(R.string.predict_most_likely)) {
                 result.likely.forEachIndexed { index, match ->
                     // Label each stage once, not on every match in it.
                     if (index == 0 || result.likely[index - 1].stage != match.stage) {
@@ -286,9 +293,9 @@ private fun ResultCards(result: GroupPredictionUi, bestOf: Int, onSetResult: (St
             }
         }
         if (result.openMatches.isNotEmpty()) {
-            ResultCard("Enter results already played") {
+            ResultCard(stringResource(R.string.predict_enter_results)) {
                 Text(
-                    text = "Pick a final score and the rest is simulated around it.",
+                    text = stringResource(R.string.predict_enter_results_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -304,7 +311,7 @@ private fun ResultCards(result: GroupPredictionUi, bestOf: Int, onSetResult: (St
                     ResultEntry(match, bestOf, onSetResult)
                 }
                 result.rejected.forEach {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    Text(it.asString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
             }
         }
@@ -320,7 +327,7 @@ private fun ResultEntry(match: OpenMatchUi, bestOf: Int, onSetResult: (String, P
         RaceBadge(match.aRace, width = 14.dp)
         Spacer(Modifier.width(6.dp))
         Text(match.aTag, style = MaterialTheme.typography.bodyMedium)
-        Text("  vs  ", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("  " + stringResource(R.string.versus) + "  ", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(match.bTag, style = MaterialTheme.typography.bodyMedium)
         Spacer(Modifier.width(6.dp))
         RaceBadge(match.bRace, width = 14.dp)
@@ -350,7 +357,7 @@ private fun PlacementTable(result: GroupPredictionUi) {
             Spacer(Modifier.width(nameWidth))
             result.columns.forEach {
                 Text(
-                    text = it,
+                    text = it.asString(),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.End,

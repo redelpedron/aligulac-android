@@ -10,6 +10,7 @@ import app.aligulacandroid.ui.model.TeamHeaderUi
 import app.aligulacandroid.ui.model.TeamMemberUi
 import app.aligulacandroid.ui.model.toUi
 import app.aligulacandroid.ui.model.messageFor
+import app.aligulacandroid.ui.text.UiText
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -41,9 +42,9 @@ class TeamViewModel(
     private val favourites: FavouritesRepository,
 ) : ViewModel() {
     private val refreshing = MutableStateFlow(false)
-    private val messageChannel = Channel<String>(Channel.BUFFERED)
+    private val messageChannel = Channel<UiText>(Channel.BUFFERED)
 
-    val messages: Flow<String> = messageChannel.receiveAsFlow()
+    val messages: Flow<UiText> = messageChannel.receiveAsFlow()
 
     private val members = repository.observeTeamMembers(teamId)
 

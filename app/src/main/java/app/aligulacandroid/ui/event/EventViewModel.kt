@@ -10,6 +10,7 @@ import app.aligulacandroid.ui.model.ResultMatchUi
 import app.aligulacandroid.ui.model.toResultUi
 import app.aligulacandroid.ui.model.toUi
 import app.aligulacandroid.ui.model.userMessage
+import app.aligulacandroid.ui.text.UiText
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,7 +23,7 @@ data class EventUiState(
     val event: EventUi? = null,
     val matches: List<ResultMatchUi> = emptyList(),
     val totalMatches: Int? = null,
-    val error: String? = null,
+    val error: UiText? = null,
     /** Where the next page starts; null when everything is shown. */
     val nextPage: PageCursor? = null,
     val loadingMore: Boolean = false,
@@ -85,7 +86,7 @@ class EventViewModel(
         }
     }
 
-    private suspend fun <T> runCatchingApi(block: suspend () -> T): Pair<T?, String?> =
+    private suspend fun <T> runCatchingApi(block: suspend () -> T): Pair<T?, UiText?> =
         try {
             block() to null
         } catch (e: RemoteDataException) {

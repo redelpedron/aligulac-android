@@ -35,16 +35,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.aligulacandroid.R
 import app.aligulacandroid.data.settings.ThemeMode
-import app.aligulacandroid.domain.Display
 import app.aligulacandroid.ui.OverflowMenu
 import app.aligulacandroid.ui.components.FavouriteButton
 import app.aligulacandroid.ui.components.PlayerMatchRow
 import app.aligulacandroid.ui.components.RaceBadge
+import app.aligulacandroid.ui.components.raceName
 import app.aligulacandroid.ui.model.PlayerHeaderUi
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -61,7 +63,8 @@ fun PlayerScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    LaunchedEffect(viewModel) { viewModel.messages.collect { snackbar.showSnackbar(it) } }
+    val resources = LocalResources.current
+    LaunchedEffect(viewModel) { viewModel.messages.collect { snackbar.showSnackbar(it.resolve(resources)) } }
 
     val listState = rememberLazyListState()
     val nearEnd by remember {
@@ -78,15 +81,15 @@ fun PlayerScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(state.player?.tag ?: "Player") },
+                title = { Text(state.player?.tag ?: stringResource(R.string.player)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back")
+                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
                     }
                 },
                 actions = {
                     IconButton(onClick = { state.player?.let { onCompare(it.tag) } }, enabled = state.player != null) {
-                        Icon(painterResource(R.drawable.ic_compare), contentDescription = "Head to head")
+                        Icon(painterResource(R.drawable.ic_compare), contentDescription = stringResource(R.string.head_to_head))
                     }
                     FavouriteButton(
                         isFavourite = state.isFavourite,
@@ -113,8 +116,8 @@ fun PlayerScreen(
                 item(key = "matches-title") {
                     Text(
                         text = buildString {
-                            append("Matches")
-                            state.totalMatches?.let { append(" · $it total") }
+                            append(stringResource(R.string.matches))
+                            state.totalMatches?.let { append(" · " + stringResource(R.string.matches_total, it)) }
                         },
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.primary,
@@ -151,11 +154,11 @@ private fun PlayerHeader(player: PlayerHeaderUi, onOpenTeam: (Int) -> Unit) {
                     text = listOfNotNull(player.flag, player.tag).joinToString(" "),
                     style = MaterialTheme.typography.headlineSmall,
                 )
-                val subtitle = listOfNotNull(player.name, Display.raceName(player.race)).joinToString(" · ")
+                val subtitle = listOfNotNull(player.name, raceName(player.race)).joinToString(" · ")
                 Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (player.teamId != null) {
                     Text(
-                        text = player.teamName ?: "Team",
+                        text = player.teamName ?: stringResource(R.string.team),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier
@@ -172,7 +175,7 @@ private fun PlayerHeader(player: PlayerHeaderUi, onOpenTeam: (Int) -> Unit) {
         ) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (player.rating != null) {
-                    Text("Rating", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.rating), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(player.rating.toString(), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary)
                     Text(
                         text = "vP ${player.vsP} · vT ${player.vsT} · vZ ${player.vsZ}",
@@ -180,18 +183,18 @@ private fun PlayerHeader(player: PlayerHeaderUi, onOpenTeam: (Int) -> Unit) {
                     )
                 } else {
                     Text(
-                        text = if (player.hasDetail) "No current rating" else "Loading rating…",
+                        text = stringResource(if (player.hasDetail) R.string.player_no_rating else R.string.player_loading_rating),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 player.earnings?.let {
                     Spacer(Modifier.height(8.dp))
-                    Text("Total earnings $it", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.player_total_earnings, it), style = MaterialTheme.typography.bodyMedium)
                 }
                 if (player.aliases.isNotEmpty()) {
                     Text(
-                        text = "Also known as ${player.aliases.joinToString(", ")}",
+                        text = stringResource(R.string.player_also_known_as, player.aliases.joinToString(", ")),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

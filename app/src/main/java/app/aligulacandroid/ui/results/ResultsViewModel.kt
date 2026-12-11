@@ -5,9 +5,9 @@ import androidx.lifecycle.viewModelScope
 import app.aligulacandroid.data.repository.AligulacRepository
 import app.aligulacandroid.domain.RemoteDataException
 import app.aligulacandroid.ui.model.ResultsUi
-import app.aligulacandroid.ui.model.dayLabel
 import app.aligulacandroid.ui.model.toUi
 import app.aligulacandroid.ui.model.userMessage
+import app.aligulacandroid.ui.text.UiText
 import java.time.LocalDate
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -19,11 +19,10 @@ import kotlinx.coroutines.launch
 
 data class ResultsUiState(
     val date: LocalDate,
-    val dateLabel: String,
     val loading: Boolean = true,
     /** Results for [date]; null while loading or when the day failed to load. */
     val results: ResultsUi? = null,
-    val error: String? = null,
+    val error: UiText? = null,
     val canGoForward: Boolean = false,
 )
 
@@ -63,7 +62,6 @@ class ResultsViewModel(private val repository: AligulacRepository) : ViewModel()
 
     private fun stateFor(date: LocalDate) = ResultsUiState(
         date = date,
-        dateLabel = dayLabel(date),
         canGoForward = date.isBefore(repository.today()),
     )
 

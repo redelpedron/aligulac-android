@@ -1,5 +1,6 @@
 package app.aligulacandroid.ui.teams
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -32,7 +33,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -56,15 +59,16 @@ fun TeamScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    LaunchedEffect(viewModel) { viewModel.messages.collect { snackbar.showSnackbar(it) } }
+    val resources = LocalResources.current
+    LaunchedEffect(viewModel) { viewModel.messages.collect { snackbar.showSnackbar(it.resolve(resources)) } }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(state.team?.name ?: "Team", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                title = { Text(state.team?.name ?: stringResource(R.string.team), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back")
+                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
                     }
                 },
                 actions = {
@@ -88,18 +92,18 @@ fun TeamScreen(
         ) {
             LazyColumn(Modifier.fillMaxSize()) {
                 item(key = "header") { state.team?.let { TeamHeader(it) } }
-                memberSection("Players", state.players, onOpenPlayer)
-                memberSection("Staff", state.staff, onOpenPlayer)
+                memberSection(R.string.team_players, state.players, onOpenPlayer)
+                memberSection(R.string.team_staff, state.staff, onOpenPlayer)
             }
         }
     }
 }
 
-private fun LazyListScope.memberSection(title: String, members: List<TeamMemberUi>, onOpenPlayer: (Int) -> Unit) {
+private fun LazyListScope.memberSection(@StringRes title: Int, members: List<TeamMemberUi>, onOpenPlayer: (Int) -> Unit) {
     if (members.isEmpty()) return
     item(key = "title-$title") {
         Text(
-            text = "$title · ${members.size}",
+            text = stringResource(R.string.section_with_count, stringResource(title), members.size),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
@@ -154,8 +158,8 @@ private fun TeamHeader(team: TeamHeaderUi) {
         Text(team.name, style = MaterialTheme.typography.headlineSmall)
         val subtitle = listOfNotNull(
             team.shortName,
-            team.founded?.let { "founded $it" },
-            team.disbanded?.let { "disbanded $it" },
+            team.founded?.let { stringResource(R.string.team_founded, it) },
+            team.disbanded?.let { stringResource(R.string.team_disbanded, it) },
         )
         if (subtitle.isNotEmpty()) {
             Text(
@@ -175,13 +179,13 @@ private fun TeamHeader(team: TeamHeaderUi) {
                     .padding(16.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Stat("All-kill", team.allKill ?: "—")
-                Stat("Proleague", team.proleague ?: "—")
-                Stat("Rating", team.rating?.toString() ?: "—")
+                Stat(stringResource(R.string.team_all_kill), team.allKill ?: "—")
+                Stat(stringResource(R.string.team_proleague), team.proleague ?: "—")
+                Stat(stringResource(R.string.rating), team.rating?.toString() ?: "—")
             }
             if (team.smallRoster) {
                 Text(
-                    text = "Rating needs at least 5 rated players.",
+                    text = stringResource(R.string.team_rating_needs_5),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),

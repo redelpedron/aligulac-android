@@ -10,6 +10,7 @@ import app.aligulacandroid.ui.model.MatchPredictionUi
 import app.aligulacandroid.ui.model.PlayerMatchUi
 import app.aligulacandroid.ui.model.toUi
 import app.aligulacandroid.ui.model.userMessage
+import app.aligulacandroid.ui.text.UiText
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,7 +21,7 @@ import kotlinx.coroutines.launch
 data class HeadToHeadUiState(
     val loading: Boolean = true,
     val record: HeadToHeadUi? = null,
-    val error: String? = null,
+    val error: UiText? = null,
     /** Matches from pages after the first, appended by "Load more". */
     val moreMatches: List<PlayerMatchUi> = emptyList(),
     /** Where the next page starts; null when everything is shown. */
@@ -29,7 +30,7 @@ data class HeadToHeadUiState(
     val bestOf: Int = 3,
     val predicting: Boolean = false,
     val prediction: MatchPredictionUi? = null,
-    val predictionError: String? = null,
+    val predictionError: UiText? = null,
 )
 
 class HeadToHeadViewModel(

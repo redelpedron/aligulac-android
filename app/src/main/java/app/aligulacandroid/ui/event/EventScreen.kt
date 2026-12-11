@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -31,6 +32,7 @@ import app.aligulacandroid.data.settings.ThemeMode
 import app.aligulacandroid.ui.OverflowMenu
 import app.aligulacandroid.ui.components.LoadMoreButton
 import app.aligulacandroid.ui.components.ResultMatchRow
+import app.aligulacandroid.ui.text.asString
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -48,10 +50,10 @@ fun EventScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(event?.name ?: "Event", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                title = { Text(event?.name ?: stringResource(R.string.event), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back")
+                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
                     }
                 },
                 actions = { OverflowMenu(mode = themeMode, onToggleTheme = onToggleTheme, onOpenAbout = onOpenAbout) },
@@ -81,7 +83,7 @@ fun EventScreen(
                         }
                         state.error?.let {
                             Text(
-                                text = it,
+                                text = it.asString(),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.error,
                             )
@@ -103,9 +105,9 @@ fun EventScreen(
                         val total = state.totalMatches ?: state.matches.size
                         Text(
                             text = if (total > state.matches.size) {
-                                "Matches · latest ${state.matches.size} of $total"
+                                stringResource(R.string.matches_latest_of, state.matches.size, total)
                             } else {
-                                "Matches · $total"
+                                stringResource(R.string.section_with_count, stringResource(R.string.matches), total)
                             },
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.primary,
@@ -128,7 +130,7 @@ fun EventScreen(
                 } else if (!state.loading && state.error == null) {
                     item(key = "empty") {
                         Text(
-                            text = "No matches recorded for this event.",
+                            text = stringResource(R.string.event_no_matches),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,

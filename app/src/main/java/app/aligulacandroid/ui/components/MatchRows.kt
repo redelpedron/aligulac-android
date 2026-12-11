@@ -12,10 +12,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.aligulacandroid.R
 import app.aligulacandroid.ui.model.PlayerMatchUi
 import app.aligulacandroid.ui.model.ResultMatchUi
 import app.aligulacandroid.ui.theme.AligulacAndroidTheme
@@ -39,7 +41,7 @@ fun PlayerMatchRow(match: PlayerMatchUi, onClick: () -> Unit) {
         )
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("vs ", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.versus) + " ", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 RaceBadge(match.opponentRace, width = 16.dp)
                 Spacer(Modifier.width(6.dp))
                 Text(
@@ -63,7 +65,7 @@ fun PlayerMatchRow(match: PlayerMatchUi, onClick: () -> Unit) {
         Column(horizontalAlignment = Alignment.End) {
             Text(match.date, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
-                text = if (match.offline) "Offline" else "Online",
+                text = stringResource(if (match.offline) R.string.match_offline else R.string.match_online),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

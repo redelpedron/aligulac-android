@@ -2,8 +2,10 @@ package app.aligulacandroid.ui.calendar
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.aligulacandroid.R
 import app.aligulacandroid.data.calendar.CalendarRepository
 import app.aligulacandroid.domain.RemoteDataException
+import app.aligulacandroid.ui.text.UiText
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.Job
@@ -21,7 +23,7 @@ data class CalendarUiState(
     /** Null until the first load succeeds. */
     val calendar: CalendarUi? = null,
     /** Why there is nothing to show; only set while [calendar] is null. */
-    val error: String? = null,
+    val error: UiText? = null,
     /** e.g. "UTC+08:00": the zone the times are shown in. */
     val zoneLabel: String = "",
 )
@@ -34,10 +36,10 @@ class CalendarViewModel(
     private val mutableState = MutableStateFlow(CalendarUiState())
     val state: StateFlow<CalendarUiState> = mutableState.asStateFlow()
 
-    private val messageChannel = Channel<String>(Channel.BUFFERED)
+    private val messageChannel = Channel<UiText>(Channel.BUFFERED)
 
     /** One-off snackbar messages. */
-    val messages: Flow<String> = messageChannel.receiveAsFlow()
+    val messages: Flow<UiText> = messageChannel.receiveAsFlow()
 
     private var loadJob: Job? = null
 
@@ -60,7 +62,7 @@ class CalendarViewModel(
                     it.copy(loading = false, calendar = ui, error = null, zoneLabel = utcOffsetLabel(zone, now))
                 }
                 // Saved events are on screen; only a pull-to-refresh hears that the update failed.
-                if (force) feed.refreshError?.let { messageChannel.send("${it.reason()} · showing saved data") }
+                if (force) feed.refreshError?.let { messageChannel.send(UiText.of(R.string.error_showing_saved_data, it.reason())) }
             } catch (e: RemoteDataException) {
                 // Only reached with nothing cached to fall back on.
                 mutableState.update { it.copy(loading = false, error = e.reason()) }
@@ -69,9 +71,9 @@ class CalendarViewModel(
     }
 }
 
-private fun RemoteDataException.reason(): String = when (this) {
-    is RemoteDataException.RateLimited -> "TL.net asked us to slow down"
-    is RemoteDataException.Network -> "No connection to TL.net"
-    is RemoteDataException.Http -> "TL.net returned an error ($status)"
-    is RemoteDataException.Malformed -> "Unexpected response from TL.net"
+private fun RemoteDataException.reason(): UiText = when (this) {
+    is RemoteDataException.RateLimited -> UiText.of(R.string.error_tl_rate_limited)
+    is RemoteDataException.Network -> UiText.of(R.string.error_tl_network)
+    is RemoteDataException.Http -> UiText.of(R.string.error_tl_http, status)
+    is RemoteDataException.Malformed -> UiText.of(R.string.error_tl_malformed)
 }

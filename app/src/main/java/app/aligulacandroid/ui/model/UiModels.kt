@@ -1,5 +1,6 @@
 package app.aligulacandroid.ui.model
 
+import app.aligulacandroid.R
 import app.aligulacandroid.data.repository.RefreshResult
 import app.aligulacandroid.domain.DayResults
 import app.aligulacandroid.domain.Display
@@ -15,6 +16,7 @@ import app.aligulacandroid.domain.RemoteDataException
 import app.aligulacandroid.domain.Team
 import app.aligulacandroid.domain.TeamMember
 import app.aligulacandroid.domain.TeamStanding
+import app.aligulacandroid.ui.text.UiText
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -306,7 +308,6 @@ data class EventGroupUi(val eventId: Int, val eventName: String, val matches: Li
 
 data class ResultsUi(
     val date: LocalDate,
-    val dateLabel: String,
     val matchCount: Int,
     val groups: List<EventGroupUi>,
     /** Nearest earlier/later days with results, when the server knows them. */
@@ -314,13 +315,20 @@ data class ResultsUi(
     val nextDate: LocalDate?,
 )
 
-private val DAY_LABEL = DateTimeFormatter.ofPattern("EEE d MMM yyyy", Locale.US)
+/**
+ * "Fri 13 Nov 2026" in English, with the order, words and punctuation of [locale]. Formatted at
+ * display time, not in the ViewModel, so a language change shows at once.
+ */
+fun dayLabel(date: LocalDate, locale: Locale): String =
+    date.format(DateTimeFormatter.ofPattern(dayPattern(locale), locale))
 
-fun dayLabel(date: LocalDate): String = date.format(DAY_LABEL)
+private fun dayPattern(locale: Locale): String =
+    // CLDR's best pattern for weekday, day, abbreviated month and year; English keeps the
+    // app's original day-month order.
+    if (locale.language == "en") "EEE d MMM yyyy" else android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEdMMMyyyy")
 
 fun DayResults.toUi() = ResultsUi(
     date = date,
-    dateLabel = dayLabel(date),
     matchCount = matchCount,
     groups = groups.map { group ->
         EventGroupUi(group.event.id, group.event.fullname, group.matches.map { it.toResultUi() })
@@ -351,16 +359,16 @@ fun Event.toUi() = EventUi(
 )
 
 /** One line for a snackbar; null when there's nothing worth telling the user. */
-fun RefreshResult.userMessage(): String? {
+fun RefreshResult.userMessage(): UiText? {
     if (this !is RefreshResult.Failed) return null
     val reason = error.userMessage()
-    return if (hasCachedData) "$reason · showing saved data" else reason
+    return if (hasCachedData) UiText.of(R.string.error_showing_saved_data, reason) else reason
 }
 
 /** Why a request to Aligulac failed, as one line for the screen. (The calendar words its own, for TL.net.) */
-fun RemoteDataException.userMessage(): String = when (this) {
-    is RemoteDataException.RateLimited -> "Aligulac asked us to slow down (retry in ${retryAfterSeconds}s)"
-    is RemoteDataException.Network -> "No connection to Aligulac"
-    is RemoteDataException.Http -> "Aligulac returned an error ($status)"
-    is RemoteDataException.Malformed -> "Unexpected response from Aligulac"
+fun RemoteDataException.userMessage(): UiText = when (this) {
+    is RemoteDataException.RateLimited -> UiText.of(R.string.error_aligulac_rate_limited, retryAfterSeconds)
+    is RemoteDataException.Network -> UiText.of(R.string.error_aligulac_network)
+    is RemoteDataException.Http -> UiText.of(R.string.error_aligulac_http, status)
+    is RemoteDataException.Malformed -> UiText.of(R.string.error_aligulac_malformed)
 }
