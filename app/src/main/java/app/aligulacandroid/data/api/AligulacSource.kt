@@ -17,12 +17,14 @@ interface AligulacSource {
         offset: Int = 0,
     ): RankingsPageDto
 
-    /** [ids] uses the `id[in]` batch filter, so several players cost one request. */
+    /**
+     * Player list. There is no batch lookup by id: the server ignores `id[in]` and returns the
+     * whole list, so fetching several known players costs one [player] call each.
+     */
     suspend fun players(
         query: String? = null,
         race: String? = null,
         country: String? = null,
-        ids: Collection<Int>? = null,
         limit: Int = AligulacSource.DEFAULT_PAGE_SIZE,
         offset: Int = 0,
     ): Page<PlayerDto>

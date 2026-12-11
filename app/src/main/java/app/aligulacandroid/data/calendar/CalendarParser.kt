@@ -1,30 +1,16 @@
 package app.aligulacandroid.data.calendar
 
+import app.aligulacandroid.domain.CalendarEvent
 import app.aligulacandroid.domain.RemoteDataException
 import java.io.IOException
 import java.io.StringReader
 import java.time.DateTimeException
-import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 import javax.xml.parsers.DocumentBuilderFactory
 import org.w3c.dom.Element
 import org.xml.sax.InputSource
 import org.xml.sax.SAXException
-
-/** One entry of the TL.net event calendar. */
-data class CalendarEvent(
-    val id: Int,
-    val startsAt: Instant,
-    /** "StarCraft 2" or "Brood War", as the feed names it. */
-    val game: String,
-    val title: String,
-    val description: String,
-    /** Always http(s); null when the feed has no page for the event. */
-    val url: String?,
-    /** The feed's own flag. TL's editors set it by hand, so it can lag behind the clock. */
-    val isOver: Boolean,
-)
 
 /**
  * Reads `https://tl.net/calendar/xml/calendar.xml`:

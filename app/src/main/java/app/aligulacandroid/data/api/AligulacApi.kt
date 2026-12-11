@@ -44,13 +44,11 @@ class AligulacApi(
         query: String?,
         race: String?,
         country: String?,
-        ids: Collection<Int>?,
         limit: Int,
         offset: Int,
     ): Page<PlayerDto> = get(
         Page.serializer(PlayerDto.serializer()), "players",
         "q" to query, "race" to race, "country" to country,
-        "id[in]" to ids?.takeIf { it.isNotEmpty() }?.joinToString(","),
         "limit" to limit, "offset" to offset,
     )
 

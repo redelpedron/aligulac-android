@@ -61,13 +61,13 @@ class AligulacApiTest {
     }
 
     @Test
-    fun omitsNullParametersAndEncodesBatchIds() = runBlocking {
+    fun omitsNullParametersAndKeepsCommasReadable() = runBlocking {
         val transport = FakeTransport().apply { respond(body = """{"data":[],"page":{}}""") }
 
-        api(transport).players(ids = listOf(485, 49), limit = 50)
+        api(transport).players(query = "a,b", limit = 50)
 
         assertEquals(
-            "https://api.aligulac.com/v1/players?id%5Bin%5D=485,49&limit=50&offset=0",
+            "https://api.aligulac.com/v1/players?q=a,b&limit=50&offset=0",
             transport.requests.single().url,
         )
     }

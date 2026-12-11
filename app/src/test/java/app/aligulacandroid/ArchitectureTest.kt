@@ -14,8 +14,8 @@ import org.junit.Test
  *     ui  ->  data.repository (its public API)  ->  data.api, data.db
  *      \________________ domain ________________/
  *
- * Screens and ViewModels see the repository and the domain models. The network client, the
- * database, and the wire and row types behind them belong to `data`.
+ * Screens and ViewModels see the repositories' public APIs and the domain models. The network
+ * client, the database, the feed parser, and the wire and row types behind them belong to `data`.
  */
 class ArchitectureTest {
     private val root: File = listOf("src/main/java/app/aligulacandroid", "app/src/main/java/app/aligulacandroid")
@@ -37,15 +37,13 @@ class ArchitectureTest {
     @Test
     fun uiSeesTheRepositoryAndNothingBehindIt() {
         val offenders = importsOf("ui").filter { (_, imported) ->
-            imported.startsWith("$APP.data.api.") ||
-                imported.startsWith("$APP.data.db.") ||
-                imported.startsWith("okhttp3.") ||
+            imported.startsWith("okhttp3.") ||
                 imported.startsWith("androidx.room3.") ||
-                (imported.startsWith("$APP.data.repository.") && imported !in REPOSITORY_API)
+                (imported.startsWith("$APP.data.") && imported !in DATA_API)
         }
         assertTrue(
-            "ui may import only the repository's public API ($REPOSITORY_API) and domain models, " +
-                "never wire (data.api) or row (data.db) types: $offenders",
+            "ui may import from data only its public API ($DATA_API) and domain models, " +
+                "never wire (data.api), row (data.db) or parser types: $offenders",
             offenders.isEmpty(),
         )
     }
@@ -85,9 +83,15 @@ class ArchitectureTest {
     private companion object {
         const val APP = "app.aligulacandroid"
 
-        /** What the repository package offers screens; everything else in it is for the data layer. */
-        val REPOSITORY_API = setOf("AligulacRepository", "PageSize", "RankingFilter", "RefreshResult", "hasData")
-            .map { "$APP.data.repository.$it" }
-            .toSet()
+        /**
+         * What the data layer offers screens; everything else in it is for the data layer only.
+         * A new entry here is a deliberate widening of the boundary, not a way to silence the test.
+         */
+        val DATA_API = (
+            listOf("AligulacRepository", "PageSize", "RankingFilter", "RefreshResult", "hasData")
+                .map { "$APP.data.repository.$it" } +
+                "$APP.data.calendar.CalendarRepository" +
+                listOf("Favourite", "FavouritesRepository", "ThemeMode").map { "$APP.data.settings.$it" }
+            ).toSet()
     }
 }

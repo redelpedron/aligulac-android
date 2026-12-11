@@ -1,6 +1,6 @@
 package app.aligulacandroid.ui.calendar
 
-import app.aligulacandroid.data.calendar.CalendarEvent
+import app.aligulacandroid.domain.CalendarEvent
 import app.aligulacandroid.ui.model.dayLabel
 import java.time.Instant
 import java.time.LocalDate
