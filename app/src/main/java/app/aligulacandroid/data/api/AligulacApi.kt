@@ -123,6 +123,32 @@ class AligulacApi(
         "expand" to "current_players,current_nonplayers",
     )
 
+    override suspend fun ratingHistory(id: Int, limit: Int, offset: Int): RatingHistoryPageDto = get(
+        RatingHistoryPageDto.serializer(), "players/$id/ratings",
+        "limit" to limit, "offset" to offset,
+    )
+
+    override suspend fun periods(limit: Int, offset: Int): Page<PeriodDto> = get(
+        Page.serializer(PeriodDto.serializer()), "periods",
+        "limit" to limit, "offset" to offset,
+    )
+
+    override suspend fun eventChildren(id: Int): EventListDto = get(EventListDto.serializer(), "events/$id/children")
+
+    override suspend fun hallOfFame(): HallOfFameDto = get(HallOfFameDto.serializer(), "records/hof")
+
+    override suspend fun peakRecords(): PeakRecordsDto = get(PeakRecordsDto.serializer(), "records/race")
+
+    override suspend fun ratingTrajectories(): RatingTrajectoriesDto =
+        get(RatingTrajectoriesDto.serializer(), "records/history")
+
+    override suspend fun earningsRanking(year: Int?, limit: Int, offset: Int): EarningsPageDto = get(
+        EarningsPageDto.serializer(), "rankings/earnings",
+        "year" to year, "limit" to limit, "offset" to offset,
+    )
+
+    override suspend fun transfers(): TransfersDto = get(TransfersDto.serializer(), "transfers")
+
     internal fun url(path: String, query: List<Pair<String, Any?>>): String {
         val params = query
             .filter { it.second != null }

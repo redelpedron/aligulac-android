@@ -19,6 +19,24 @@ The calendar button beside the menu lists upcoming StarCraft events from the
 in your time zone. The feed's own times are Korean Standard Time. Tapping an event opens its
 Liquipedia page.
 
+Beyond the five tabs, the three-dots menu opens the inventory of rating periods (tap one to see
+its ranking list), records (Hall of Fame, peak ratings and the top players' rating curves), the
+prize money ranking and the latest team transfers. The player rankings filter by race, matchup,
+country and past period. Player pages show the matchup breakdown (rating, place and recent games
+against each race), a rating history chart and past teams. Event pages link up to their parent
+event and down to their parts. Player, team, event and list pages have a share button that shares
+the matching aligulac.com address.
+
+aligulac.com links (players, teams, events, results, periods, records, earnings, transfers and
+two-player comparisons) open in the app. Android 12 and newer only send those links to an app the
+site has verified, so turn them on once under the app's system settings, "Open by default", "Add
+link". Long-pressing the launcher icon offers Search (with your favourites), Predict and Results.
+
+Every request goes through the same gate: one at a time, at least a second apart, with the
+server's back-off honoured. Results are cached, and anything derived from ratings is only fetched
+again once the ratings have changed. A player's rating history costs two or three requests the
+first time; the records lists are fetched at most once a day.
+
 ## Screenshots
 
 <table>

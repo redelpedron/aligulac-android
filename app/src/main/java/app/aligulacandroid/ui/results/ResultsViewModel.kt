@@ -52,7 +52,8 @@ class ResultsViewModel(private val repository: AligulacRepository) : ViewModel()
 
     fun refresh() = load(force = true)
 
-    private fun show(date: LocalDate) {
+    /** Shows [date], as an aligulac.com results link asks. */
+    fun show(date: LocalDate) {
         if (date == mutableState.value.date && mutableState.value.results != null) return
         mutableState.value = stateFor(date)
         // Paging through days with quick taps should fetch only the day the user stops on: each

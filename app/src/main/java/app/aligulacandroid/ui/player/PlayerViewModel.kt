@@ -13,7 +13,10 @@ import app.aligulacandroid.ui.model.PlayerMatchUi
 import app.aligulacandroid.ui.model.toUi
 import app.aligulacandroid.ui.model.messageFor
 import app.aligulacandroid.ui.model.userMessage
+import app.aligulacandroid.domain.RatingPoint
+import app.aligulacandroid.domain.RemoteDataException
 import app.aligulacandroid.ui.text.UiText
+import java.time.LocalDate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
@@ -35,6 +38,10 @@ data class PlayerUiState(
     val refreshing: Boolean = false,
     val loadingMore: Boolean = false,
     val isFavourite: Boolean = false,
+    /** Rating per period, oldest first; empty until loaded or for a player never rated. */
+    val history: List<RatingPoint> = emptyList(),
+    /** A period and its start date, to put dates on the history; null until the latest period is known. */
+    val periodAnchor: Pair<Int, LocalDate>? = null,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -48,6 +55,7 @@ class PlayerViewModel(
     private val refreshing = MutableStateFlow(false)
     private val loadingMore = MutableStateFlow(false)
     private val messageChannel = Channel<UiText>(Channel.BUFFERED)
+    private val history = MutableStateFlow<List<RatingPoint>>(emptyList())
 
     val messages: Flow<UiText> = messageChannel.receiveAsFlow()
 
@@ -56,9 +64,15 @@ class PlayerViewModel(
         pages.flatMapLatest { repository.observePlayerMatches(playerId, it * PAGE_SIZE) },
         repository.observePlayerMatchesTotal(playerId),
         combine(refreshing, loadingMore) { a, b -> a to b },
-        favourites.isFavourite(Favourite.Kind.PLAYER, playerId),
-    ) { player, matches, total, (isRefreshing, isLoadingMore), isFavourite ->
+        combine(favourites.isFavourite(Favourite.Kind.PLAYER, playerId), history, repository.observeLatestPeriod()) { a, b, c ->
+            Triple(a, b, c)
+        },
+    ) { player, matches, total, (isRefreshing, isLoadingMore), (isFavourite, ratings, period) ->
         PlayerUiState(
+            history = ratings,
+            periodAnchor = period?.startDate?.let { start ->
+                runCatching { LocalDate.parse(start) }.getOrNull()?.let { period.id to it }
+            },
             player = player?.toUi(),
             matches = matches.map { it.toUi(playerId) },
             totalMatches = total,
@@ -108,6 +122,14 @@ class PlayerViewModel(
                 coroutineScope {
                     val detail = async { repository.refreshPlayer(playerId, force) }
                     val matches = async { repository.refreshPlayerMatches(playerId, page = 0, force = force) }
+                    // The chart is extra: if it can't load, the rest of the page still shows, without a message.
+                    viewModelScope.launch {
+                        try {
+                            history.value = repository.ratingHistory(playerId, force)
+                        } catch (_: RemoteDataException) {
+                            // Keep whatever was shown before.
+                        }
+                    }
                     // One message is enough when both fail for the same reason.
                     listOf(detail.await(), matches.await()).firstNotNullOfOrNull { it.messageFor(userInitiated = force) }
                         ?.let { messageChannel.send(it) }

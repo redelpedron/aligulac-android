@@ -27,6 +27,8 @@ data class EventUiState(
     /** Where the next page starts; null when everything is shown. */
     val nextPage: PageCursor? = null,
     val loadingMore: Boolean = false,
+    /** The events directly below this one, to browse down the tree. */
+    val children: List<EventUi> = emptyList(),
 )
 
 class EventViewModel(
@@ -72,11 +74,18 @@ class EventViewModel(
             val event = async { runCatchingApi { repository.event(eventId, force) } }
             val matches = async { runCatchingApi { repository.eventMatches(eventId, force = force) } }
             val (loadedEvent, eventError) = event.await()
+            // Rounds are leaves of the tree; asking for their children would always come back empty.
+            val (children, _) = if (loadedEvent?.type == "round") {
+                emptyList<app.aligulacandroid.domain.Event>() to null
+            } else {
+                runCatchingApi { repository.eventChildren(eventId, force) }
+            }
             val (page, matchesError) = matches.await()
             mutableState.update {
                 it.copy(
                     loading = false,
                     event = loadedEvent?.toUi() ?: it.event,
+                    children = children?.map { c -> c.toUi() } ?: it.children,
                     matches = page?.matches?.map { m -> m.toResultUi() } ?: it.matches,
                     totalMatches = page?.total ?: it.totalMatches,
                     nextPage = if (page != null) page.next else it.nextPage,

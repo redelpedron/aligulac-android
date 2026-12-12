@@ -76,7 +76,30 @@ interface AligulacSource {
     /** Team with its current players and staff. */
     suspend fun team(id: Int): TeamDetailDto
 
+    /** One page of a player's rating history, oldest period first. */
+    suspend fun ratingHistory(id: Int, limit: Int = MAX_PAGE_SIZE, offset: Int = 0): RatingHistoryPageDto
+
+    /** Computed periods, newest first. */
+    suspend fun periods(limit: Int = DEFAULT_PAGE_SIZE, offset: Int = 0): Page<PeriodDto>
+
+    suspend fun eventChildren(id: Int): EventListDto
+
+    suspend fun hallOfFame(): HallOfFameDto
+
+    suspend fun peakRecords(): PeakRecordsDto
+
+    suspend fun ratingTrajectories(): RatingTrajectoriesDto
+
+    /** Prize money ranking; [year] null for all time. */
+    suspend fun earningsRanking(year: Int? = null, limit: Int = DEFAULT_PAGE_SIZE, offset: Int = 0): EarningsPageDto
+
+    /** The latest roster changes. */
+    suspend fun transfers(): TransfersDto
+
     companion object {
+        /** The largest page the server accepts; bigger limits are clamped to it. */
+        const val MAX_PAGE_SIZE = 200
+
         const val DEFAULT_PAGE_SIZE = 50
 
         /** The server pages rankings in 40s, matching the website. */
@@ -88,6 +111,8 @@ interface AligulacSource {
                 PlayerExpand.CURRENT_TEAMS,
                 PlayerExpand.ALIASES,
                 PlayerExpand.TOTAL_EARNINGS,
+                PlayerExpand.PAST_TEAMS,
+                PlayerExpand.FORM,
             )
     }
 }

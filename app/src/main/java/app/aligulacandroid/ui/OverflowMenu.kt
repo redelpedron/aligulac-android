@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.dp
 import app.aligulacandroid.R
 import app.aligulacandroid.data.settings.AppLanguage
 import app.aligulacandroid.data.settings.ThemeMode
+import app.aligulacandroid.ui.navigation.LocalBrowseActions
+import androidx.compose.material3.HorizontalDivider
 
 /** Opens the TL.net event calendar. Sits just left of [OverflowMenu] in the top bar. */
 @Composable
@@ -45,7 +47,7 @@ fun CalendarButton(onClick: () -> Unit) {
 }
 
 /**
- * The three-dots menu: theme, language and About. The theme entry names the mode you would switch *to* and
+ * The three-dots menu: the period, record, earnings and transfer lists, then theme, language and About. The theme entry names the mode you would switch *to* and
  * shows its icon: a moon while light, a contrast disc while dark, a sun while OLED.
  */
 @Composable
@@ -88,6 +90,23 @@ fun OverflowMenu(mode: ThemeMode, onToggleTheme: () -> Unit, onOpenAbout: () -> 
                     onToggleTheme()
                 },
             )
+            val browse = LocalBrowseActions.current
+            listOf(
+                Triple(R.string.periods, R.drawable.ic_history, browse.openPeriods),
+                Triple(R.string.records, R.drawable.ic_trophy, browse.openRecords),
+                Triple(R.string.earnings, R.drawable.ic_payments, browse.openEarnings),
+                Triple(R.string.transfers, R.drawable.ic_swap, browse.openTransfers),
+            ).forEach { (label, icon, action) ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(label)) },
+                    leadingIcon = { Icon(painterResource(icon), contentDescription = null) },
+                    onClick = {
+                        expanded = false
+                        action()
+                    },
+                )
+            }
+            HorizontalDivider()
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.language)) },
                 leadingIcon = { Icon(painterResource(R.drawable.ic_language), contentDescription = null) },

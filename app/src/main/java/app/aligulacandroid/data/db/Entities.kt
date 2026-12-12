@@ -55,6 +55,14 @@ data class PlayerEntity(
     /** First current team, from the detail fetch. */
     val teamId: Int? = null,
     val teamName: String? = null,
+    val position: Int? = null,
+    val positionVsP: Int? = null,
+    val positionVsT: Int? = null,
+    val positionVsZ: Int? = null,
+    /** The detail fetch's form block as JSON (see FormDto); null when there was none. */
+    val formJson: String? = null,
+    /** Past teams as a JSON list of TeamSpellDto; null before the detail fetch. */
+    val pastTeamsJson: String? = null,
     val detailFetchedAt: Long? = null,
 )
 

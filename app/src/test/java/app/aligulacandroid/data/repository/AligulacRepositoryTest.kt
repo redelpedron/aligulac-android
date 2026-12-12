@@ -1,7 +1,14 @@
 package app.aligulacandroid.data.repository
 
 import app.aligulacandroid.data.api.AligulacSource
+import app.aligulacandroid.data.api.EarningsPageDto
 import app.aligulacandroid.data.api.EventDto
+import app.aligulacandroid.data.api.EventListDto
+import app.aligulacandroid.data.api.HallOfFameDto
+import app.aligulacandroid.data.api.PeakRecordsDto
+import app.aligulacandroid.data.api.RatingHistoryPageDto
+import app.aligulacandroid.data.api.RatingTrajectoriesDto
+import app.aligulacandroid.data.api.TransfersDto
 import app.aligulacandroid.data.api.EventRefDto
 import app.aligulacandroid.data.api.GroupPredictionDto
 import app.aligulacandroid.data.api.H2HPlayerDto
@@ -190,6 +197,33 @@ class AligulacRepositoryTest {
                 ),
             )
         }
+
+        val historyCalls = AtomicInteger()
+        var historyLength = 450
+
+        /** Pages like the server: [limit] ratings from [offset], oldest first, with a next link while more remain. */
+        override suspend fun ratingHistory(id: Int, limit: Int, offset: Int): RatingHistoryPageDto {
+            historyCalls.incrementAndGet()
+            val ratings = (offset until minOf(offset + limit, historyLength)).map { i ->
+                RatingDto(period = 10 + i, rating = i * 0.001, dev = 0.1)
+            }
+            val next = if (offset + limit < historyLength) "/aligulac/api/v1/players/$id/ratings?limit=$limit&offset=${offset + limit}" else null
+            return RatingHistoryPageDto(ratings, PageMeta(limit, offset, historyLength, next))
+        }
+
+        override suspend fun periods(limit: Int, offset: Int): Page<PeriodDto> = error("not used")
+
+        override suspend fun eventChildren(id: Int): EventListDto = EventListDto(listOf(EventDto(id = id + 1, fullname = "Child", parent = id)))
+
+        override suspend fun hallOfFame(): HallOfFameDto = error("not used")
+
+        override suspend fun peakRecords(): PeakRecordsDto = error("not used")
+
+        override suspend fun ratingTrajectories(): RatingTrajectoriesDto = error("not used")
+
+        override suspend fun earningsRanking(year: Int?, limit: Int, offset: Int): EarningsPageDto = error("not used")
+
+        override suspend fun transfers(): TransfersDto = error("not used")
 
         override suspend fun predictMatch(playerA: Int, playerB: Int, bestOf: Int): MatchPredictionDto {
             predictionCalls.incrementAndGet()
@@ -518,4 +552,36 @@ class AligulacRepositoryTest {
         assertEquals(485, stale.players.single().id)
         assertEquals(2, source.searchCalls.get())
     }
+
+    @Test
+    fun ratingHistoryFollowsPagesAndIsCached() = runBlocking {
+        val points = repo.ratingHistory(485)
+        assertEquals(450, points.size)
+        assertEquals(10, points.first().period)
+        assertEquals(3, source.historyCalls.get()) // 200 + 200 + 50
+
+        now += 10 * CachePolicy.MINUTE
+        assertEquals(450, repo.ratingHistory(485).size)
+        assertEquals(3, source.historyCalls.get())
+    }
+
+    @Test
+    fun pastPeriodRankingsIgnoreTheRatingGeneration() = runBlocking {
+        val past = RankingFilter(period = 400)
+        repo.refreshRankings(past)
+        now += 31 * CachePolicy.MINUTE
+        source.numGames = 99 // the current period moved on; period 400's list did not
+
+        assertEquals(RefreshResult.Fresh, repo.refreshRankings(past))
+        assertEquals(1, source.rankingsCalls.get())
+        assertTrue(past.key != all.key)
+    }
+
+    @Test
+    fun eventChildrenMapToDomainWithTheirParent() = runBlocking {
+        val children = repo.eventChildren(7)
+        assertEquals(listOf(8), children.map { it.id })
+        assertEquals(7, children.single().parentId)
+    }
+
 }

@@ -48,6 +48,20 @@ import app.aligulacandroid.ui.components.PlayerMatchRow
 import app.aligulacandroid.ui.components.RaceBadge
 import app.aligulacandroid.ui.components.raceName
 import app.aligulacandroid.ui.model.PlayerHeaderUi
+import app.aligulacandroid.ui.model.WinLossUi
+import app.aligulacandroid.ui.navigation.AligulacLinks
+import app.aligulacandroid.ui.components.ChartPalette
+import app.aligulacandroid.ui.components.ChartSeries
+import app.aligulacandroid.ui.components.LineChart
+import app.aligulacandroid.ui.components.ShareButton
+import app.aligulacandroid.domain.PeriodCalendar
+import app.aligulacandroid.domain.RatingPoint
+import java.time.LocalDate
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.FilterChip
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -91,6 +105,10 @@ fun PlayerScreen(
                     IconButton(onClick = { state.player?.let { onCompare(it.tag) } }, enabled = state.player != null) {
                         Icon(painterResource(R.drawable.ic_compare), contentDescription = stringResource(R.string.head_to_head))
                     }
+                    ShareButton(
+                        title = state.player?.tag,
+                        url = state.player?.let { AligulacLinks.playerUrl(it.id, it.tag) },
+                    )
                     FavouriteButton(
                         isFavourite = state.isFavourite,
                         enabled = state.player != null,
@@ -112,6 +130,29 @@ fun PlayerScreen(
             LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
                 item(key = "header") {
                     state.player?.let { PlayerHeader(it, onOpenTeam) }
+                }
+                if (state.history.size >= 2) {
+                    item(key = "history") {
+                        RatingHistorySection(state.history, state.periodAnchor)
+                    }
+                }
+                val pastTeams = state.player?.pastTeams.orEmpty()
+                if (pastTeams.isNotEmpty()) {
+                    item(key = "past-teams-title") { SectionTitle(stringResource(R.string.player_past_teams)) }
+                    items(pastTeams, key = { "past-${it.teamId}-${it.start}" }) { spell ->
+                        Text(
+                            text = buildString {
+                                append(spell.name)
+                                val span = listOfNotNull(spell.start, spell.end).joinToString(" – ")
+                                if (span.isNotEmpty()) append(" · $span")
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onOpenTeam(spell.teamId) }
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                        )
+                    }
                 }
                 item(key = "matches-title") {
                     Text(
@@ -176,11 +217,18 @@ private fun PlayerHeader(player: PlayerHeaderUi, onOpenTeam: (Int) -> Unit) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (player.rating != null) {
                     Text(stringResource(R.string.rating), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(player.rating.toString(), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary)
-                    Text(
-                        text = "vP ${player.vsP} · vT ${player.vsT} · vZ ${player.vsZ}",
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(player.rating.toString(), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary)
+                        player.position?.let {
+                            Spacer(Modifier.width(12.dp))
+                            Text(
+                                text = stringResource(R.string.player_rank, it),
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.padding(bottom = 6.dp),
+                            )
+                        }
+                    }
+                    MatchupTable(player)
                 } else {
                     Text(
                         text = stringResource(if (player.hasDetail) R.string.player_no_rating else R.string.player_loading_rating),
@@ -202,4 +250,124 @@ private fun PlayerHeader(player: PlayerHeaderUi, onOpenTeam: (Int) -> Unit) {
             }
         }
     }
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
+    )
+}
+
+/** Rating, place and recent games against each race, then recent games overall. */
+@Composable
+private fun MatchupTable(player: PlayerHeaderUi) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row {
+            Spacer(Modifier.width(44.dp))
+            Text(stringResource(R.string.rating), style = MaterialTheme.typography.labelSmall, color = muted, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.player_rank_header), style = MaterialTheme.typography.labelSmall, color = muted, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.player_recent_games), style = MaterialTheme.typography.labelSmall, color = muted, modifier = Modifier.weight(1.3f))
+        }
+        player.matchups.forEach { row ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.width(44.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("v", style = MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.width(2.dp))
+                    RaceBadge(row.race, width = 18.dp)
+                }
+                Text(row.rating.toString(), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                Text(row.position?.let { "#$it" } ?: "–", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                Text(row.form?.takeIf { it.games > 0 }?.let { winLoss(it) } ?: "–", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1.3f))
+            }
+        }
+        player.form?.let { form ->
+            Text(
+                text = player.formSince?.let { stringResource(R.string.player_form_since, winLoss(form), it) }
+                    ?: stringResource(R.string.player_form, winLoss(form)),
+                style = MaterialTheme.typography.bodySmall,
+                color = muted,
+            )
+        }
+    }
+}
+
+@Composable
+private fun winLoss(value: WinLossUi): String = stringResource(R.string.win_loss, value.wins, value.losses)
+
+private enum class HistoryLine { OVERALL, VS_P, VS_T, VS_Z }
+
+/** The rating curve across the player's career; the versus-race lines can be switched on. */
+@Composable
+private fun RatingHistorySection(history: List<RatingPoint>, anchor: Pair<Int, LocalDate>?) {
+    var shown by remember { mutableStateOf(setOf(HistoryLine.OVERALL)) }
+    val labels = mapOf(
+        HistoryLine.OVERALL to stringResource(R.string.rating_overall),
+        HistoryLine.VS_P to "vP",
+        HistoryLine.VS_T to "vT",
+        HistoryLine.VS_Z to "vZ",
+    )
+    val series = HistoryLine.entries.filter { it in shown }.map { line ->
+        ChartSeries(
+            label = labels.getValue(line),
+            color = ChartPalette[line.ordinal],
+            points = history.map { point ->
+                point.period to when (line) {
+                    HistoryLine.OVERALL -> point.rating
+                    HistoryLine.VS_P -> point.vsP
+                    HistoryLine.VS_T -> point.vsT
+                    HistoryLine.VS_Z -> point.vsZ
+                }
+            },
+        )
+    }
+    val periodLabel = stringResource(R.string.period_short)
+    Column(Modifier.padding(horizontal = 16.dp)) {
+        SectionTitleInline(stringResource(R.string.rating_history))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            HistoryLine.entries.forEach { line ->
+                FilterChip(
+                    selected = line in shown,
+                    onClick = {
+                        val next = if (line in shown) shown - line else shown + line
+                        if (next.isNotEmpty()) shown = next
+                    },
+                    label = { Text(labels.getValue(line)) },
+                )
+            }
+        }
+        val peak = history.maxBy { it.rating }
+        LineChart(
+            series = series,
+            xLabel = { period -> anchor?.let { PeriodCalendar.startOf(period, it.first, it.second).year.toString() } ?: "$periodLabel $period" },
+            selectedLabel = { period -> anchor?.let { PeriodCalendar.startOf(period, it.first, it.second).toString() } ?: "$periodLabel $period" },
+            description = stringResource(R.string.rating_history_description, peak.rating, history.size),
+            modifier = Modifier.padding(top = 8.dp),
+        )
+        Text(
+            text = stringResource(R.string.rating_peak, peak.rating) +
+                (anchor?.let { " · " + PeriodCalendar.startOf(peak.period, it.first, it.second) } ?: ""),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun SectionTitleInline(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
+    )
 }

@@ -13,13 +13,44 @@
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.NoActionBar">
 
+        <!-- singleTop: a link opened while the app is in front arrives in onNewIntent. -->
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:launchMode="singleTop">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
+            <!--
+                aligulac.com pages the app has a screen for. Not autoVerify: the site doesn't
+                publish a Digital Asset Links file for this app, so on Android 12 and newer the
+                user enables the links under the app's "Open by default" settings.
+            -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:scheme="http" />
+                <data android:host="aligulac.com" />
+                <data android:host="www.aligulac.com" />
+                <data android:pathPrefix="/players/" />
+                <data android:pathPrefix="/teams/" />
+                <data android:pathPrefix="/transfers/" />
+                <data android:pathPrefix="/results/" />
+                <data android:pathPrefix="/periods/" />
+                <data android:pathPrefix="/records/" />
+                <data android:pathPrefix="/earnings/" />
+                <data android:pathPrefix="/inference/" />
+                <data android:pathPrefix="/misc/compare/" />
+                <data android:pathPrefix="/search/" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
     </application>
 

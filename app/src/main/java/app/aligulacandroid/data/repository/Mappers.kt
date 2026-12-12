@@ -1,6 +1,17 @@
 package app.aligulacandroid.data.repository
 
+import app.aligulacandroid.data.api.AligulacJson
+import app.aligulacandroid.data.api.EarningsPageDto
 import app.aligulacandroid.data.api.EventDto
+import app.aligulacandroid.data.api.FormDto
+import app.aligulacandroid.data.api.HallOfFameDto
+import app.aligulacandroid.data.api.PeakRecordDto
+import app.aligulacandroid.data.api.PeakRecordsDto
+import app.aligulacandroid.data.api.RatingDto
+import app.aligulacandroid.data.api.RatingTrajectoriesDto
+import app.aligulacandroid.data.api.TeamSpellDto
+import app.aligulacandroid.data.api.TransfersDto
+import app.aligulacandroid.data.api.WinLossDto
 import app.aligulacandroid.data.api.EventRefDto
 import app.aligulacandroid.data.api.GroupPredictionDto
 import app.aligulacandroid.data.api.H2HPlayerDto
@@ -31,6 +42,21 @@ import app.aligulacandroid.data.db.TeamMemberEntity
 import app.aligulacandroid.data.db.TeamRankingEntryEntity
 import app.aligulacandroid.domain.AppliedResult
 import app.aligulacandroid.domain.DayResults
+import app.aligulacandroid.domain.EarningsEntry
+import app.aligulacandroid.domain.EarningsPage
+import app.aligulacandroid.domain.Form
+import app.aligulacandroid.domain.HallOfFameEntry
+import app.aligulacandroid.domain.PeakRecord
+import app.aligulacandroid.domain.PeakRecords
+import app.aligulacandroid.domain.PeriodPage
+import app.aligulacandroid.domain.PlayerRef
+import app.aligulacandroid.domain.RatingPoint
+import app.aligulacandroid.domain.RatingTrajectory
+import app.aligulacandroid.domain.TeamSpell
+import app.aligulacandroid.domain.Transfer
+import app.aligulacandroid.domain.TrajectoryPoint
+import app.aligulacandroid.domain.WinLoss
+import kotlinx.serialization.builtins.ListSerializer
 import app.aligulacandroid.domain.Event
 import app.aligulacandroid.domain.EventMatches
 import app.aligulacandroid.domain.EventRef
@@ -111,6 +137,12 @@ internal fun PlayerEntity.toDomain() = Player(
     totalEarnings = totalEarnings,
     teamId = teamId,
     teamName = teamName,
+    position = position,
+    positionVsP = positionVsP,
+    positionVsT = positionVsT,
+    positionVsZ = positionVsZ,
+    form = decodeForm(formJson),
+    pastTeams = decodeTeamSpells(pastTeamsJson),
     hasDetail = detailFetchedAt != null,
 )
 
@@ -169,7 +201,7 @@ private fun parseDay(text: String): LocalDate =
     }
 
 internal fun EventDto.toDomain() =
-    Event(id = id, name = name, fullname = fullname, type = type, earliest = earliest, latest = latest)
+    Event(id = id, name = name, fullname = fullname, type = type, parentId = parent, earliest = earliest, latest = latest)
 
 internal fun MatchDto.toDomain() = Match(
     id = id,
@@ -243,6 +275,34 @@ internal fun EventRefDto.toDomain() = EventRef(id = id, fullname = fullname)
 
 internal fun PeriodEntity.toDomain() = Period(id = id, startDate = startDate, endDate = endDate)
 
+internal fun PeriodDto.toDomain() = Period(
+    id = id,
+    startDate = start,
+    endDate = end,
+    numGames = numGames,
+    newPlayers = numNewPlayers,
+    returningPlayers = numReturningPlayers,
+    dominanceP = dominanceP,
+    dominanceT = dominanceT,
+    dominanceZ = dominanceZ,
+)
+
+internal fun Page<PeriodDto>.toPeriodPage() = PeriodPage(
+    periods = data.map { it.toDomain() },
+    total = page.total,
+    nextOffset = nextOffset(page.offset, data.size, page.total, page.next),
+)
+
+/** Where the next page starts, or null when this one was the last. */
+internal fun nextOffset(offset: Int, size: Int, total: Int?, next: String?): Int? {
+    if (size == 0) return null
+    val following = offset + size
+    return when {
+        total != null -> following.takeIf { it < total }
+        else -> following.takeIf { next != null }
+    }
+}
+
 internal fun PeriodDto.toEntity(fetchedAt: Long) = PeriodEntity(
     id = id,
     startDate = start,
@@ -272,8 +332,94 @@ internal fun PlayerDto.toEntity(fetchedAt: Long) = PlayerEntity(
     totalEarnings = totalEarnings,
     teamId = currentTeams.firstOrNull()?.id,
     teamName = currentTeams.firstOrNull()?.name?.takeIf { it.isNotBlank() },
+    position = currentRating?.position,
+    positionVsP = currentRating?.positionVsP,
+    positionVsT = currentRating?.positionVsT,
+    positionVsZ = currentRating?.positionVsZ,
+    formJson = form?.let { AligulacJson.encodeToString(FormDto.serializer(), it) },
+    pastTeamsJson = AligulacJson.encodeToString(TEAM_SPELLS, pastTeams),
     detailFetchedAt = fetchedAt,
 )
+
+private val TEAM_SPELLS = ListSerializer(TeamSpellDto.serializer())
+
+private fun decodeForm(json: String?): Form? =
+    json?.let { runCatching { AligulacJson.decodeFromString(FormDto.serializer(), it) }.getOrNull() }?.toDomain()
+
+private fun decodeTeamSpells(json: String?): List<TeamSpell> =
+    json?.let { runCatching { AligulacJson.decodeFromString(TEAM_SPELLS, it) }.getOrNull() }
+        .orEmpty()
+        .map { TeamSpell(teamId = it.team.id, teamName = it.team.name, start = it.start, end = it.end) }
+        .sortedByDescending { it.start.orEmpty() }
+
+private fun WinLossDto?.toDomain() = WinLoss(wins = this?.w ?: 0, losses = this?.l ?: 0)
+
+internal fun FormDto.toDomain() = Form(
+    overall = overall.toDomain(),
+    vsP = vp.toDomain(),
+    vsT = vt.toDomain(),
+    vsZ = vz.toDomain(),
+    since = windowStart,
+)
+
+internal fun PlayerLiteDto.toRef() = PlayerRef(id = id, tag = tag, race = race, country = country)
+
+/** Rating history on the display scale; versus-race values include the base rating, as on the site. */
+internal fun List<RatingDto>.toRatingPoints(): List<RatingPoint> =
+    distinctBy { it.period }.sortedBy { it.period }.map {
+        RatingPoint(
+            period = it.period,
+            rating = it.displayRating ?: RatingScale.display(it.rating),
+            vsP = RatingScale.displayVersus(it.rating, it.ratingVsP),
+            vsT = RatingScale.displayVersus(it.rating, it.ratingVsT),
+            vsZ = RatingScale.displayVersus(it.rating, it.ratingVsZ),
+            position = it.position,
+        )
+    }
+
+internal fun HallOfFameDto.toDomain() = data.map {
+    HallOfFameEntry(
+        rank = it.rank,
+        player = it.player.toRef(),
+        domination = it.domination,
+        from = it.start?.start,
+        to = it.end?.end,
+    )
+}
+
+private fun PeakRecordDto.toDomain() =
+    PeakRecord(player = player.toRef(), rating = displayValue, period = period, date = periodEnd)
+
+internal fun PeakRecordsDto.toDomain() = PeakRecords(
+    overall = overall.map { it.toDomain() },
+    vsP = vp.map { it.toDomain() },
+    vsT = vt.map { it.toDomain() },
+    vsZ = vz.map { it.toDomain() },
+)
+
+internal fun RatingTrajectoriesDto.toDomain() = data.map { trajectory ->
+    RatingTrajectory(
+        player = trajectory.player.toRef(),
+        peak = trajectory.peakDisplayRating,
+        points = trajectory.ratings.map { TrajectoryPoint(period = it.period, rating = it.displayRating, date = it.date) },
+    )
+}
+
+internal fun EarningsPageDto.toDomain() = EarningsPage(
+    entries = data.map { EarningsEntry(rank = it.rank, player = it.player.toRef(), usd = it.totalUsd.toLong()) },
+    total = page.total,
+    nextOffset = nextOffset(page.offset, data.size, page.total, page.next),
+    totalUsd = summary?.totalUsd?.toLong(),
+)
+
+internal fun TransfersDto.toDomain() = data.map {
+    Transfer(
+        player = it.player.toRef(),
+        date = it.date,
+        joined = it.joined.map { team -> team.toDomain() },
+        left = it.left.map { team -> team.toDomain() },
+    )
+}
 
 internal fun RankingRowDto.toEntity(filterKey: String, listIndex: Int) = RankingEntryEntity(
     filterKey = filterKey,

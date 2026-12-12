@@ -19,6 +19,15 @@ data class Player(
     val totalEarnings: Long? = null,
     val teamId: Int? = null,
     val teamName: String? = null,
+    /** Place on the current overall list and on each versus-race list. */
+    val position: Int? = null,
+    val positionVsP: Int? = null,
+    val positionVsT: Int? = null,
+    val positionVsZ: Int? = null,
+    /** Recent games won and lost; null before the detail fetch or when the server sent none. */
+    val form: Form? = null,
+    /** Earlier teams, newest first. */
+    val pastTeams: List<TeamSpell> = emptyList(),
     /** Whether the detail fetch has landed, so a missing [rating] means the player is unrated. */
     val hasDetail: Boolean = false,
 )
@@ -32,3 +41,23 @@ data class TeamMember(
     val name: String?,
     val playing: Boolean,
 )
+
+/** Games won and lost. */
+data class WinLoss(val wins: Int, val losses: Int) {
+    val games: Int get() = wins + losses
+}
+
+/** Recent form, counted from [since] (a date in text form) to now. */
+data class Form(
+    val overall: WinLoss,
+    val vsP: WinLoss,
+    val vsT: WinLoss,
+    val vsZ: WinLoss,
+    val since: String?,
+)
+
+/** A stretch a player spent on a team; dates in text form, [end] null while ongoing. */
+data class TeamSpell(val teamId: Int, val teamName: String, val start: String?, val end: String?)
+
+/** Just enough to show and open a player. */
+data class PlayerRef(val id: Int, val tag: String, val race: String, val country: String?)

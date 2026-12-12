@@ -2,7 +2,15 @@ package app.aligulacandroid.data.repository
 
 import app.aligulacandroid.data.api.AligulacJson
 import app.aligulacandroid.data.api.AligulacSource
+import app.aligulacandroid.data.api.EarningsPageDto
 import app.aligulacandroid.data.api.EventDto
+import app.aligulacandroid.data.api.EventListDto
+import app.aligulacandroid.data.api.HallOfFameDto
+import app.aligulacandroid.data.api.PeakRecordsDto
+import app.aligulacandroid.data.api.PeriodDto
+import app.aligulacandroid.data.api.RatingDto
+import app.aligulacandroid.data.api.RatingTrajectoriesDto
+import app.aligulacandroid.data.api.TransfersDto
 import app.aligulacandroid.data.api.GroupPredictionDto
 import app.aligulacandroid.data.api.MatchDto
 import app.aligulacandroid.data.api.Page
@@ -20,6 +28,13 @@ import app.aligulacandroid.data.db.CacheDao
 import app.aligulacandroid.data.db.CacheEntryEntity
 import app.aligulacandroid.data.db.ResponseCacheEntity
 import app.aligulacandroid.domain.DayResults
+import app.aligulacandroid.domain.EarningsPage
+import app.aligulacandroid.domain.HallOfFameEntry
+import app.aligulacandroid.domain.PeakRecords
+import app.aligulacandroid.domain.PeriodPage
+import app.aligulacandroid.domain.RatingPoint
+import app.aligulacandroid.domain.RatingTrajectory
+import app.aligulacandroid.domain.Transfer
 import app.aligulacandroid.domain.EnteredResult
 import app.aligulacandroid.domain.Event
 import app.aligulacandroid.domain.GroupPrediction
@@ -45,15 +60,21 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 
-/** A rankings list filter; null means "all". [matchup] is overall, vp, vt or vz. */
+/**
+ * A rankings list filter; null means "all". [matchup] is overall, vp, vt or vz; [country] an
+ * ISO 3166 alpha-2 code; [period] a past period, or null for the current list.
+ */
 data class RankingFilter(
     val race: String? = null,
     val country: String? = null,
     val matchup: String? = null,
+    val period: Int? = null,
 ) {
-    val key: String = "r=${race.orEmpty()};c=${country.orEmpty()};m=${matchup ?: "overall"}"
+    val key: String = "r=${race.orEmpty()};c=${country.orEmpty()};m=${matchup ?: "overall"}" +
+        (period?.let { ";p=$it" } ?: "")
 }
 
 sealed interface RefreshResult {
@@ -137,13 +158,16 @@ class AligulacRepository(
         require(page >= 0) { "page must be >= 0" }
         val key = rankingsKey(filter, page)
         return flights.run(key) {
-            val generation = currentGeneration()
+            // A past period's list never changes, so it isn't tied to the rating generation.
+            val generation = if (filter.period != null) "period:${filter.period}" else currentGeneration()
             val entry = dao.entry(key)
-            if (!CachePolicies.RANKINGS.isStale(entry, generation, force)) return@run RefreshResult.Fresh
+            val policy = if (filter.period != null) CachePolicies.PAST_RANKINGS else CachePolicies.RANKINGS
+            if (!policy.isStale(entry, generation, force)) return@run RefreshResult.Fresh
 
             attempt(key, force, hasCachedData = entry != null) {
                 val offset = page * AligulacSource.RANKINGS_PAGE_SIZE
                 val dto = source.rankings(
+                    period = filter.period,
                     race = filter.race,
                     country = filter.country,
                     matchup = filter.matchup,
@@ -153,7 +177,7 @@ class AligulacRepository(
                 val time = now()
                 // The response names its own period, which is the most precise generation we have.
                 dto.period?.let { dao.upsertPeriod(it.toEntity(time)) }
-                val pageGeneration = dto.period?.generation() ?: generation
+                val pageGeneration = if (filter.period != null) generation else dto.period?.generation() ?: generation
                 val firstPage = if (page == 0) entry else dao.entry(rankingsKey(filter, 0))
 
                 dao.upsertPlayerIdentities(dto.data.map { it.player.toIdentityEntity() })
@@ -359,6 +383,98 @@ class AligulacRepository(
         }.toDomain()
     }
 
+    /**
+     * A player's whole rating history, oldest first. The server pages it 200 periods at a time, so
+     * a long career costs two or three requests; the result is kept until ratings move.
+     */
+    suspend fun ratingHistory(playerId: Int, force: Boolean = false): List<RatingPoint> {
+        val key = "rating-history|$playerId"
+        return flights.run(key) {
+            val generation = currentGeneration()
+            cachedResponse(key, CachePolicies.PLAYER, ListSerializer(RatingDto.serializer()), generation, force) {
+                val all = mutableListOf<RatingDto>()
+                var offset = 0
+                repeat(MAX_HISTORY_PAGES) {
+                    val page = source.ratingHistory(playerId, limit = AligulacSource.MAX_PAGE_SIZE, offset = offset)
+                    all += page.data
+                    val meta = page.page ?: return@cachedResponse all
+                    offset = nextOffset(meta.offset, page.data.size, meta.total, meta.next) ?: return@cachedResponse all
+                }
+                all
+            }
+        }.toRatingPoints()
+    }
+
+    /**
+     * One page of the period list, newest first. The first page holds the period still being
+     * played, so it's rechecked when ratings move; later pages only once a day.
+     */
+    suspend fun periods(offset: Int = 0, force: Boolean = false): PeriodPage {
+        val key = "periods|$offset"
+        return flights.run(key) {
+            val generation = if (offset == 0) currentGeneration() else null
+            cachedResponse(key, CachePolicies.PERIODS, Page.serializer(PeriodDto.serializer()), generation, force) {
+                source.periods(limit = AligulacSource.DEFAULT_PAGE_SIZE, offset = offset)
+            }
+        }.toPeriodPage()
+    }
+
+    /** The events directly below [id] in Aligulac's event tree. */
+    suspend fun eventChildren(id: Int, force: Boolean = false): List<Event> {
+        val key = "event-children|$id"
+        return flights.run(key) {
+            cachedResponse(key, CachePolicies.EVENT, EventListDto.serializer(), generation = null, force = force) {
+                source.eventChildren(id)
+            }
+        }.data.map { it.toDomain() }
+    }
+
+    suspend fun hallOfFame(force: Boolean = false): List<HallOfFameEntry> {
+        val key = "records|hof"
+        return flights.run(key) {
+            cachedResponse(key, CachePolicies.RECORDS, HallOfFameDto.serializer(), generation = null, force = force) {
+                source.hallOfFame()
+            }
+        }.toDomain()
+    }
+
+    suspend fun peakRecords(force: Boolean = false): PeakRecords {
+        val key = "records|race"
+        return flights.run(key) {
+            cachedResponse(key, CachePolicies.RECORDS, PeakRecordsDto.serializer(), generation = null, force = force) {
+                source.peakRecords()
+            }
+        }.toDomain()
+    }
+
+    suspend fun ratingTrajectories(force: Boolean = false): List<RatingTrajectory> {
+        val key = "records|history"
+        return flights.run(key) {
+            cachedResponse(key, CachePolicies.RECORDS, RatingTrajectoriesDto.serializer(), generation = null, force = force) {
+                source.ratingTrajectories()
+            }
+        }.toDomain()
+    }
+
+    /** One page of the prize money list; [year] null for all time. */
+    suspend fun earnings(year: Int?, offset: Int = 0, force: Boolean = false): EarningsPage {
+        val key = "earnings|${year ?: "all"}|$offset"
+        return flights.run(key) {
+            cachedResponse(key, CachePolicies.EARNINGS, EarningsPageDto.serializer(), generation = null, force = force) {
+                source.earningsRanking(year, limit = AligulacSource.DEFAULT_PAGE_SIZE, offset = offset)
+            }
+        }.toDomain()
+    }
+
+    suspend fun transfers(force: Boolean = false): List<Transfer> {
+        val key = "transfers"
+        return flights.run(key) {
+            cachedResponse(key, CachePolicies.TEAM, TransfersDto.serializer(), generation = null, force = force) {
+                source.transfers()
+            }
+        }.toDomain()
+    }
+
     // --- Internals ---
 
     private fun now(): Long = clock()
@@ -422,6 +538,9 @@ class AligulacRepository(
 
     private companion object {
         const val LATEST_PERIOD_KEY = "periods/latest"
+
+        /** Stops a server that keeps sending next links from paging forever (200 × 10 periods is 77 years). */
+        const val MAX_HISTORY_PAGES = 10
 
         fun rankingsPrefix(filter: RankingFilter) = "rankings|${filter.key}|"
 

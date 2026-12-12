@@ -129,6 +129,44 @@ data class PlayerDto(
     @SerialName("current_rating") val currentRating: RatingDto? = null,
     @SerialName("total_earnings") val totalEarnings: Long? = null,
     @SerialName("current_teams") val currentTeams: List<TeamRefDto> = emptyList(),
+    /** Only with expand=past_teams. */
+    @SerialName("past_teams") val pastTeams: List<TeamSpellDto> = emptyList(),
+    /** Only with expand=form: recent wins and losses (games), overall and per matchup. */
+    val form: FormDto? = null,
+)
+
+/** A stretch a player spent on a team. */
+@Serializable
+data class TeamSpellDto(
+    val team: TeamRefDto,
+    val start: String? = null,
+    val end: String? = null,
+)
+
+@Serializable
+data class WinLossDto(
+    val w: Int = 0,
+    val l: Int = 0,
+)
+
+/** Recent form, counted from [windowStart] to now. */
+@Serializable
+data class FormDto(
+    val overall: WinLossDto? = null,
+    val vp: WinLossDto? = null,
+    val vt: WinLossDto? = null,
+    val vz: WinLossDto? = null,
+    @SerialName("window_start") val windowStart: String? = null,
+)
+
+/**
+ * /players/{id}/ratings: one rating per period the player was rated in, oldest first. The page
+ * block is optional here so a response without one still parses (the history is then complete).
+ */
+@Serializable
+data class RatingHistoryPageDto(
+    val data: List<RatingDto> = emptyList(),
+    val page: PageMeta? = null,
 )
 
 @Serializable
@@ -160,6 +198,8 @@ data class PeriodDto(
     val computed: Boolean = true,
     @SerialName("needs_recompute") val needsRecompute: Boolean = false,
     @SerialName("num_games") val numGames: Int? = null,
+    @SerialName("num_newplayers") val numNewPlayers: Int? = null,
+    @SerialName("num_retplayers") val numReturningPlayers: Int? = null,
     @SerialName("dom_p") val dominanceP: Double? = null,
     @SerialName("dom_t") val dominanceT: Double? = null,
     @SerialName("dom_z") val dominanceZ: Double? = null,
@@ -439,3 +479,104 @@ enum class PlayerExpand(val wire: String) {
     TOTAL_EARNINGS("total_earnings"),
     FORM("form"),
 }
+
+/** Direct children of an event (/events/{id}/children); not paged. */
+@Serializable
+data class EventListDto(
+    val data: List<EventDto> = emptyList(),
+)
+
+@Serializable
+data class PeriodSpanDto(
+    val period: Int,
+    val start: String? = null,
+    val end: String? = null,
+)
+
+/** /records/hof: players ranked by accumulated domination. */
+@Serializable
+data class HallOfFameRowDto(
+    val rank: Int,
+    val player: PlayerLiteDto,
+    @SerialName("dom_val") val domination: Double = 0.0,
+    @SerialName("dom_start") val start: PeriodSpanDto? = null,
+    @SerialName("dom_end") val end: PeriodSpanDto? = null,
+)
+
+@Serializable
+data class HallOfFameDto(
+    val data: List<HallOfFameRowDto> = emptyList(),
+)
+
+/** One of the highest ratings ever reached, overall or against one race. */
+@Serializable
+data class PeakRecordDto(
+    val player: PlayerLiteDto,
+    @SerialName("display_value") val displayValue: Int,
+    val period: Int,
+    @SerialName("period_end") val periodEnd: String? = null,
+)
+
+/** /records/race: the top peaks overall and in each matchup. */
+@Serializable
+data class PeakRecordsDto(
+    val overall: List<PeakRecordDto> = emptyList(),
+    val vp: List<PeakRecordDto> = emptyList(),
+    val vt: List<PeakRecordDto> = emptyList(),
+    val vz: List<PeakRecordDto> = emptyList(),
+)
+
+@Serializable
+data class HistoryPointDto(
+    val period: Int,
+    @SerialName("display_rating") val displayRating: Int,
+    val date: String? = null,
+)
+
+/** One player of /records/history: their peak and their whole rating curve. */
+@Serializable
+data class RatingTrajectoryDto(
+    val player: PlayerLiteDto,
+    @SerialName("peak_display_rating") val peakDisplayRating: Int,
+    val ratings: List<HistoryPointDto> = emptyList(),
+)
+
+@Serializable
+data class RatingTrajectoriesDto(
+    val data: List<RatingTrajectoryDto> = emptyList(),
+)
+
+@Serializable
+data class EarningsRowDto(
+    val rank: Int,
+    val player: PlayerLiteDto,
+    @SerialName("total_usd") val totalUsd: Double = 0.0,
+)
+
+@Serializable
+data class EarningsSummaryDto(
+    val players: Int? = null,
+    @SerialName("total_usd") val totalUsd: Double? = null,
+)
+
+/** /rankings/earnings: prize money won, all time or in one year, converted to US dollars. */
+@Serializable
+data class EarningsPageDto(
+    val data: List<EarningsRowDto> = emptyList(),
+    val page: PageMeta = PageMeta(),
+    val summary: EarningsSummaryDto? = null,
+)
+
+/** One roster change in /transfers. */
+@Serializable
+data class TransferDto(
+    val player: PlayerLiteDto,
+    val date: String? = null,
+    val joined: List<TeamRefDto> = emptyList(),
+    val left: List<TeamRefDto> = emptyList(),
+)
+
+@Serializable
+data class TransfersDto(
+    val data: List<TransferDto> = emptyList(),
+)

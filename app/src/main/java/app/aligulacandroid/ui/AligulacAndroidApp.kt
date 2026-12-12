@@ -25,7 +25,26 @@ import androidx.navigation.toRoute
 import app.aligulacandroid.AppContainer
 import app.aligulacandroid.R
 import app.aligulacandroid.data.settings.ThemeMode
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import app.aligulacandroid.domain.Period
 import app.aligulacandroid.ui.about.AboutScreen
+import app.aligulacandroid.ui.lists.EarningsScreen
+import app.aligulacandroid.ui.lists.EarningsViewModel
+import app.aligulacandroid.ui.lists.PeriodsScreen
+import app.aligulacandroid.ui.lists.PeriodsViewModel
+import app.aligulacandroid.ui.lists.RecordsScreen
+import app.aligulacandroid.ui.lists.RecordsViewModel
+import app.aligulacandroid.ui.lists.TransfersScreen
+import app.aligulacandroid.ui.lists.TransfersViewModel
+import app.aligulacandroid.ui.navigation.AligulacLinks
+import app.aligulacandroid.ui.navigation.AppLink
+import app.aligulacandroid.ui.navigation.BrowseActions
+import app.aligulacandroid.ui.navigation.LocalBrowseActions
+import app.aligulacandroid.ui.navigation.RecordsTab
+import java.time.LocalDate
 import app.aligulacandroid.ui.calendar.CalendarScreen
 import app.aligulacandroid.ui.calendar.CalendarViewModel
 import app.aligulacandroid.ui.event.EventScreen
@@ -91,6 +110,20 @@ data class PickPlayerRoute(val compareWith: String? = null)
 @Serializable
 data class HeadToHeadRoute(val playerA: Int, val playerB: Int)
 
+@Serializable
+data object PeriodsRoute
+
+/** [tab] is a [RecordsTab] name. */
+@Serializable
+data class RecordsRoute(val tab: String = RecordsTab.HALL_OF_FAME.name)
+
+/** [year] 0 for all time. */
+@Serializable
+data class EarningsRoute(val year: Int = 0)
+
+@Serializable
+data object TransfersRoute
+
 private enum class Tab(@StringRes val label: Int, @DrawableRes val icon: Int, val route: Any) {
     PLAYERS(R.string.tab_players, R.drawable.ic_players, RankingsRoute),
     TEAMS(R.string.tab_teams, R.drawable.ic_teams, TeamsRoute),
@@ -107,14 +140,82 @@ private fun NavDestination?.isTab(tab: Tab): Boolean = when (tab) {
     Tab.SEARCH -> this?.hasRoute<SearchRoute>() == true
 }
 
+/**
+ * [link] is an address the app was opened with (an aligulac.com link or a launcher shortcut);
+ * [onLinkHandled] clears it once the matching screen is open.
+ */
 @Composable
-fun AligulacAndroidApp(container: AppContainer, themeMode: ThemeMode, onToggleTheme: () -> Unit) {
+fun AligulacAndroidApp(
+    container: AppContainer,
+    themeMode: ThemeMode,
+    onToggleTheme: () -> Unit,
+    link: String? = null,
+    onLinkHandled: () -> Unit = {},
+) {
     val nav = rememberNavController()
     val bottomBar: @Composable () -> Unit = { TabBar(nav) }
 
+    // Filters and days that a link or the period list hands to a tab screen, applied when it shows.
+    var pendingRankings by remember { mutableStateOf<AppLink.Rankings?>(null) }
+    var pendingPeriod by remember { mutableStateOf<Period?>(null) }
+    var pendingResultsDate by remember { mutableStateOf<LocalDate?>(null) }
+    var pendingSearch by remember { mutableStateOf<String?>(null) }
+
+    fun openTab(route: Any) {
+        nav.navigate(route) {
+            popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
+    LaunchedEffect(link) {
+        val target = link?.let(AligulacLinks::parse)
+        if (link != null) onLinkHandled()
+        when (target) {
+            null -> Unit
+            is AppLink.Player -> nav.navigate(PlayerRoute(target.id))
+            is AppLink.Team -> nav.navigate(TeamRoute(target.id))
+            is AppLink.Event -> nav.navigate(EventRoute(target.id))
+            is AppLink.HeadToHead -> nav.navigate(HeadToHeadRoute(target.playerA, target.playerB))
+            is AppLink.Results -> {
+                pendingResultsDate = target.date
+                openTab(ResultsRoute)
+            }
+            is AppLink.Rankings -> {
+                pendingRankings = target
+                openTab(RankingsRoute)
+            }
+            AppLink.Periods -> nav.navigate(PeriodsRoute)
+            AppLink.Teams -> openTab(TeamsRoute)
+            AppLink.Transfers -> nav.navigate(TransfersRoute)
+            is AppLink.Records -> nav.navigate(RecordsRoute(target.tab.name))
+            is AppLink.Earnings -> nav.navigate(EarningsRoute(target.year ?: 0))
+            AppLink.Predict -> openTab(PredictRoute)
+            is AppLink.Search -> {
+                pendingSearch = target.query
+                openTab(SearchRoute)
+            }
+        }
+    }
+
+    val browse = BrowseActions(
+        openPeriods = { nav.navigate(PeriodsRoute) { launchSingleTop = true } },
+        openRecords = { nav.navigate(RecordsRoute()) { launchSingleTop = true } },
+        openEarnings = { nav.navigate(EarningsRoute()) { launchSingleTop = true } },
+        openTransfers = { nav.navigate(TransfersRoute) { launchSingleTop = true } },
+    )
+
+    CompositionLocalProvider(LocalBrowseActions provides browse) {
     NavHost(navController = nav, startDestination = RankingsRoute) {
         composable<RankingsRoute> {
             val vm = viewModel { RankingsViewModel(container.repository) }
+            LaunchedEffect(pendingRankings, pendingPeriod) {
+                pendingRankings?.let { vm.applyFilter(it.period, it.race, it.country, it.matchup) }
+                pendingPeriod?.let { vm.selectPeriod(it) }
+                pendingRankings = null
+                pendingPeriod = null
+            }
             RankingsScreen(
                 viewModel = vm,
                 themeMode = themeMode,
@@ -122,6 +223,7 @@ fun AligulacAndroidApp(container: AppContainer, themeMode: ThemeMode, onToggleTh
                 onOpenPlayer = { nav.navigate(PlayerRoute(it)) },
                 onOpenAbout = { nav.navigate(AboutRoute) },
                 onOpenCalendar = { nav.navigate(CalendarRoute) { launchSingleTop = true } },
+                onOpenPeriods = { nav.navigate(PeriodsRoute) { launchSingleTop = true } },
                 bottomBar = bottomBar,
             )
         }
@@ -139,6 +241,10 @@ fun AligulacAndroidApp(container: AppContainer, themeMode: ThemeMode, onToggleTh
         }
         composable<SearchRoute> {
             val vm = viewModel { SearchViewModel(container.repository, container.favourites) }
+            LaunchedEffect(pendingSearch) {
+                pendingSearch?.let { vm.onQueryChange(it) }
+                pendingSearch = null
+            }
             SearchScreen(
                 viewModel = vm,
                 themeMode = themeMode,
@@ -153,6 +259,10 @@ fun AligulacAndroidApp(container: AppContainer, themeMode: ThemeMode, onToggleTh
         }
         composable<ResultsRoute> {
             val vm = viewModel { ResultsViewModel(container.repository) }
+            LaunchedEffect(pendingResultsDate) {
+                pendingResultsDate?.let { vm.show(it) }
+                pendingResultsDate = null
+            }
             ResultsScreen(
                 viewModel = vm,
                 themeMode = themeMode,
@@ -196,6 +306,7 @@ fun AligulacAndroidApp(container: AppContainer, themeMode: ThemeMode, onToggleTh
                 onOpenAbout = { nav.navigate(AboutRoute) },
                 onBack = { nav.popBackStack() },
                 onOpenHeadToHead = { a, b -> nav.navigate(HeadToHeadRoute(a, b)) },
+                onOpenEvent = { nav.navigate(EventRoute(it)) },
             )
         }
         composable<PlayerRoute> { entry ->
@@ -272,6 +383,42 @@ fun AligulacAndroidApp(container: AppContainer, themeMode: ThemeMode, onToggleTh
         composable<AboutRoute> {
             AboutScreen(onBack = { nav.popBackStack() })
         }
+        composable<PeriodsRoute> {
+            val vm = viewModel { PeriodsViewModel(container.repository) }
+            PeriodsScreen(
+                viewModel = vm,
+                onBack = { nav.popBackStack() },
+                onPick = { period ->
+                    pendingPeriod = period
+                    openTab(RankingsRoute)
+                },
+            )
+        }
+        composable<RecordsRoute> { entry ->
+            val tab = runCatching { RecordsTab.valueOf(entry.toRoute<RecordsRoute>().tab) }.getOrDefault(RecordsTab.HALL_OF_FAME)
+            val vm = viewModel { RecordsViewModel(container.repository, tab) }
+            RecordsScreen(viewModel = vm, onBack = { nav.popBackStack() }, onOpenPlayer = { nav.navigate(PlayerRoute(it)) })
+        }
+        composable<EarningsRoute> { entry ->
+            val year = entry.toRoute<EarningsRoute>().year.takeIf { it > 0 }
+            val vm = viewModel { EarningsViewModel(container.repository, year) }
+            EarningsScreen(
+                viewModel = vm,
+                currentYear = container.repository.today().year,
+                onBack = { nav.popBackStack() },
+                onOpenPlayer = { nav.navigate(PlayerRoute(it)) },
+            )
+        }
+        composable<TransfersRoute> {
+            val vm = viewModel { TransfersViewModel(container.repository) }
+            TransfersScreen(
+                viewModel = vm,
+                onBack = { nav.popBackStack() },
+                onOpenPlayer = { nav.navigate(PlayerRoute(it)) },
+                onOpenTeam = { nav.navigate(TeamRoute(it)) },
+            )
+        }
+    }
     }
 }
 

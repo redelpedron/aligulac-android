@@ -40,6 +40,14 @@ object CachePolicies {
     /** The cheap call that tells everything else whether ratings changed. */
     val LATEST_PERIOD = CachePolicy(maxAgeMillis = 30 * CachePolicy.MINUTE, generationBound = false)
     val RANKINGS = CachePolicy(maxAgeMillis = CachePolicy.DAY, generationBound = true)
+    /** A past period's list is final; a week only guards against corrections. */
+    val PAST_RANKINGS = CachePolicy(maxAgeMillis = 7 * CachePolicy.DAY, generationBound = false)
+    /** The newest period's game count grows as results come in; older entries are final. */
+    val PERIODS = CachePolicy(maxAgeMillis = CachePolicy.DAY, generationBound = true)
+    /** All-time records move slowly; the rating-curve list is large, so it's fetched at most daily. */
+    val RECORDS = CachePolicy(maxAgeMillis = CachePolicy.DAY, generationBound = false)
+    /** Prize money is entered by hand, now and then. */
+    val EARNINGS = CachePolicy(maxAgeMillis = CachePolicy.DAY, generationBound = false)
     val PLAYER = CachePolicy(maxAgeMillis = 12 * CachePolicy.HOUR, generationBound = true)
     val PLAYER_MATCHES = CachePolicy(maxAgeMillis = 6 * CachePolicy.HOUR, generationBound = true)
     val SEARCH = CachePolicy(maxAgeMillis = CachePolicy.DAY, generationBound = false)

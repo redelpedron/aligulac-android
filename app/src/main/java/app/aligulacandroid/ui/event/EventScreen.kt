@@ -32,6 +32,10 @@ import app.aligulacandroid.data.settings.ThemeMode
 import app.aligulacandroid.ui.OverflowMenu
 import app.aligulacandroid.ui.components.LoadMoreButton
 import app.aligulacandroid.ui.components.ResultMatchRow
+import app.aligulacandroid.ui.components.ShareButton
+import app.aligulacandroid.ui.navigation.AligulacLinks
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.TextButton
 import app.aligulacandroid.ui.text.asString
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -43,6 +47,7 @@ fun EventScreen(
     onOpenAbout: () -> Unit,
     onBack: () -> Unit,
     onOpenHeadToHead: (Int, Int) -> Unit,
+    onOpenEvent: (Int) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val event = state.event
@@ -56,7 +61,10 @@ fun EventScreen(
                         Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
                     }
                 },
-                actions = { OverflowMenu(mode = themeMode, onToggleTheme = onToggleTheme, onOpenAbout = onOpenAbout) },
+                actions = {
+                    ShareButton(title = event?.fullName, url = event?.let { AligulacLinks.eventUrl(it.id, it.fullName) })
+                    OverflowMenu(mode = themeMode, onToggleTheme = onToggleTheme, onOpenAbout = onOpenAbout)
+                },
             )
         },
     ) { padding ->
@@ -88,6 +96,37 @@ fun EventScreen(
                                 color = MaterialTheme.colorScheme.error,
                             )
                         }
+                    }
+                }
+                event?.parentId?.let { parent ->
+                    item(key = "parent") {
+                        TextButton(onClick = { onOpenEvent(parent) }, modifier = Modifier.padding(horizontal = 8.dp)) {
+                            Text(stringResource(R.string.event_up))
+                        }
+                    }
+                }
+                if (state.children.isNotEmpty()) {
+                    item(key = "children-title") {
+                        Text(
+                            text = stringResource(R.string.section_with_count, stringResource(R.string.event_parts), state.children.size),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
+                        )
+                    }
+                    items(state.children, key = { "child-${it.id}" }) { child ->
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { onOpenEvent(child.id) }
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                        ) {
+                            Text(child.name, style = MaterialTheme.typography.titleSmall)
+                            child.dates?.let {
+                                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
                 }
                 if (state.loading && event == null && state.matches.isEmpty()) {

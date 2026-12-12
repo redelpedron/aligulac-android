@@ -47,6 +47,13 @@ import app.aligulacandroid.ui.components.RaceBadge
 import app.aligulacandroid.ui.components.RatingDiffText
 import app.aligulacandroid.ui.components.raceName
 import app.aligulacandroid.ui.model.RankingRowUi
+import app.aligulacandroid.ui.components.CountryPickerDialog
+import app.aligulacandroid.ui.components.ShareButton
+import app.aligulacandroid.ui.components.countryName
+import app.aligulacandroid.ui.navigation.AligulacLinks
+import app.aligulacandroid.domain.Display
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 
 private val RACE_FILTERS = listOf<String?>(null, "P", "T", "Z", "R")
 
@@ -59,8 +66,19 @@ fun RankingsScreen(
     onOpenPlayer: (Int) -> Unit,
     onOpenAbout: () -> Unit,
     onOpenCalendar: () -> Unit,
+    onOpenPeriods: () -> Unit,
     bottomBar: @Composable () -> Unit,
 ) {
+    var choosingCountry by remember { mutableStateOf(false) }
+    if (choosingCountry) {
+        CountryPickerDialog(
+            onPick = {
+                choosingCountry = false
+                viewModel.selectCountry(it)
+            },
+            onDismiss = { choosingCountry = false },
+        )
+    }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
@@ -82,11 +100,15 @@ fun RankingsScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Column {
+                    Column(Modifier.clickable(onClick = onOpenPeriods)) {
                         Text(stringResource(R.string.tab_players))
                         state.period?.let {
                             Text(
-                                text = stringResource(R.string.rankings_period, it.id, it.startDate.orEmpty(), it.endDate.orEmpty()),
+                                text = if (it.startDate != null) {
+                                    stringResource(R.string.rankings_period, it.id, it.startDate, it.endDate.orEmpty())
+                                } else {
+                                    stringResource(R.string.period_number, it.id)
+                                },
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -94,6 +116,11 @@ fun RankingsScreen(
                     }
                 },
                 actions = {
+                    ShareButton(
+                        title = stringResource(R.string.tab_players),
+                        url = state.period?.takeIf { state.isPastPeriod }?.let { AligulacLinks.periodUrl(it.id) }
+                            ?: "https://aligulac.com/periods/latest/",
+                    )
                     CalendarButton(onClick = onOpenCalendar)
                     OverflowMenu(mode = themeMode, onToggleTheme = onToggleTheme, onOpenAbout = onOpenAbout)
                 },
@@ -112,6 +139,16 @@ fun RankingsScreen(
             LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
                 item(key = "filters") {
                     RaceFilterRow(selected = state.race, onSelect = viewModel::selectRace)
+                    MoreFiltersRow(
+                        matchup = state.matchup,
+                        country = state.country,
+                        pastPeriod = state.period?.id?.takeIf { state.isPastPeriod },
+                        onSelectMatchup = viewModel::selectMatchup,
+                        onChooseCountry = { choosingCountry = true },
+                        onClearCountry = { viewModel.selectCountry(null) },
+                        onChoosePeriod = onOpenPeriods,
+                        onClearPeriod = { viewModel.selectPeriod(null) },
+                    )
                 }
                 if (state.rows.isEmpty() && !state.refreshing) {
                     item(key = "empty") {
@@ -127,7 +164,7 @@ fun RankingsScreen(
                     }
                 }
                 items(state.rows, key = { "${it.rank}-${it.playerId}" }) { row ->
-                    RankingRow(row = row, onClick = { onOpenPlayer(row.playerId) })
+                    RankingRow(row = row, matchup = state.matchup, onClick = { onOpenPlayer(row.playerId) })
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
                 if (state.loadingMore) {
@@ -170,8 +207,59 @@ private fun RaceFilterRow(selected: String?, onSelect: (String?) -> Unit) {
     }
 }
 
+private val MATCHUPS = listOf<String?>(null, "vp", "vt", "vz")
+
+/** Matchup chips, then country and period, each a chip that clears with a second tap. */
 @Composable
-private fun RankingRow(row: RankingRowUi, onClick: () -> Unit) {
+private fun MoreFiltersRow(
+    matchup: String?,
+    country: String?,
+    pastPeriod: Int?,
+    onSelectMatchup: (String?) -> Unit,
+    onChooseCountry: () -> Unit,
+    onClearCountry: () -> Unit,
+    onChoosePeriod: () -> Unit,
+    onClearPeriod: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        MATCHUPS.forEach { value ->
+            FilterChip(
+                selected = matchup == value,
+                onClick = { onSelectMatchup(value) },
+                label = { Text(matchupLabel(value)) },
+            )
+        }
+        FilterChip(
+            selected = country != null,
+            onClick = { if (country != null) onClearCountry() else onChooseCountry() },
+            label = {
+                Text(country?.let { listOfNotNull(Display.flag(it), countryName(it)).joinToString(" ") } ?: stringResource(R.string.country))
+            },
+        )
+        FilterChip(
+            selected = pastPeriod != null,
+            onClick = { if (pastPeriod != null) onClearPeriod() else onChoosePeriod() },
+            label = { Text(pastPeriod?.let { stringResource(R.string.period_number, it) } ?: stringResource(R.string.period_pick)) },
+        )
+    }
+}
+
+@Composable
+private fun matchupLabel(value: String?): String = when (value) {
+    "vp" -> stringResource(R.string.matchup_vs, stringResource(R.string.race_protoss))
+    "vt" -> stringResource(R.string.matchup_vs, stringResource(R.string.race_terran))
+    "vz" -> stringResource(R.string.matchup_vs, stringResource(R.string.race_zerg))
+    else -> stringResource(R.string.rating_overall)
+}
+
+@Composable
+private fun RankingRow(row: RankingRowUi, matchup: String?, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -213,7 +301,14 @@ private fun RankingRow(row: RankingRowUi, onClick: () -> Unit) {
                     RatingDiffText(it)
                     Spacer(Modifier.width(6.dp))
                 }
-                Text(row.rating.toString(), style = MaterialTheme.typography.titleMedium)
+                // On a matchup list the number that decides the order is the versus-race rating.
+                val main = when (matchup) {
+                    "vp" -> row.vsP
+                    "vt" -> row.vsT
+                    "vz" -> row.vsZ
+                    else -> row.rating
+                }
+                Text(main.toString(), style = MaterialTheme.typography.titleMedium)
             }
             Text(
                 text = "vP ${row.vsP} · vT ${row.vsT} · vZ ${row.vsZ}",

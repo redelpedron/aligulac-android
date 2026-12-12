@@ -16,6 +16,7 @@ import app.aligulacandroid.domain.RemoteDataException
 import app.aligulacandroid.domain.Team
 import app.aligulacandroid.domain.TeamMember
 import app.aligulacandroid.domain.TeamStanding
+import app.aligulacandroid.domain.WinLoss
 import app.aligulacandroid.ui.text.UiText
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -69,7 +70,24 @@ data class PlayerHeaderUi(
     val teamId: Int? = null,
     val teamName: String? = null,
     val hasDetail: Boolean,
+    /** Place on the current overall list. */
+    val position: Int? = null,
+    /** Versus-race breakdown, P, T, Z; empty while unrated. */
+    val matchups: List<MatchupUi> = emptyList(),
+    /** Recent games won and lost overall, and since when; null when unknown. */
+    val form: WinLossUi? = null,
+    val formSince: String? = null,
+    val pastTeams: List<PastTeamUi> = emptyList(),
 )
+
+data class WinLossUi(val wins: Int, val losses: Int) {
+    val games: Int get() = wins + losses
+}
+
+/** One row of the matchup breakdown: rating and place against [race], and recent games against it. */
+data class MatchupUi(val race: String, val rating: Int, val position: Int?, val form: WinLossUi?)
+
+data class PastTeamUi(val teamId: Int, val name: String, val start: String?, val end: String?)
 
 fun Player.toUi(): PlayerHeaderUi {
     val base = rating
@@ -89,8 +107,23 @@ fun Player.toUi(): PlayerHeaderUi {
         teamId = teamId,
         teamName = teamName,
         hasDetail = hasDetail,
+        position = position,
+        matchups = if (base == null) {
+            emptyList()
+        } else {
+            listOf(
+                MatchupUi("P", RatingScale.displayVersus(base, ratingVsP ?: 0.0), positionVsP, form?.vsP?.toUi()),
+                MatchupUi("T", RatingScale.displayVersus(base, ratingVsT ?: 0.0), positionVsT, form?.vsT?.toUi()),
+                MatchupUi("Z", RatingScale.displayVersus(base, ratingVsZ ?: 0.0), positionVsZ, form?.vsZ?.toUi()),
+            )
+        },
+        form = form?.overall?.toUi()?.takeIf { it.games > 0 },
+        formSince = form?.since,
+        pastTeams = pastTeams.map { PastTeamUi(it.teamId, it.teamName, it.start, it.end) },
     )
 }
+
+private fun WinLoss.toUi() = WinLossUi(wins, losses)
 
 /** A match seen from one player's side. */
 data class PlayerMatchUi(
@@ -339,6 +372,7 @@ fun DayResults.toUi() = ResultsUi(
 
 data class EventUi(
     val id: Int,
+    val parentId: Int? = null,
     val name: String,
     val fullName: String,
     val kind: String?,
@@ -347,6 +381,7 @@ data class EventUi(
 
 fun Event.toUi() = EventUi(
     id = id,
+    parentId = parentId,
     name = name.ifBlank { fullname },
     fullName = fullname,
     kind = type?.replaceFirstChar { it.uppercase() },

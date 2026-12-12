@@ -45,6 +45,8 @@ import app.aligulacandroid.ui.OverflowMenu
 import app.aligulacandroid.ui.components.FavouriteButton
 import app.aligulacandroid.ui.components.RaceBadge
 import app.aligulacandroid.ui.model.TeamHeaderUi
+import app.aligulacandroid.ui.components.ShareButton
+import app.aligulacandroid.ui.navigation.AligulacLinks
 import app.aligulacandroid.ui.model.TeamMemberUi
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -72,6 +74,7 @@ fun TeamScreen(
                     }
                 },
                 actions = {
+                    ShareButton(title = state.team?.name, url = state.team?.let { AligulacLinks.teamUrl(it.id, it.name) })
                     FavouriteButton(
                         isFavourite = state.isFavourite,
                         enabled = state.team != null,
